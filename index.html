@@ -20,8 +20,8 @@ canvas{width:100%;max-width:560px;display:block;margin:0 auto;background:#0d1b24
 .sliders{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;max-width:560px;margin:14px auto}
 label{font-size:14px}input[type=range]{width:100%}
 #readout{text-align:center;font-size:16px;min-height:24px}
-.funnel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.funnel span{background:#fff;border:1px solid #d8e6ec;border-radius:999px;padding:8px 14px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.steps span{background:#fff;border:1px solid #d8e6ec;border-radius:999px;padding:8px 14px}
 footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
 </style>
@@ -29,7 +29,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <body>
 <header>
 <h1>見える理系大学</h1>
-<p>大学生の単元を、動く図と数式で「見える」形に。理解・イメージ・とっつきやすさ最優先。</p>
+<p>大学の授業で習う単元を、動く図と数式でイメージできる形にします。</p>
 </header>
 <main>
 <h2>まず触ってみる：固有値シミュレーター</h2>
@@ -44,7 +44,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 </div>
 <div id="readout"></div>
 <p style="text-align:center">
-<a href="https://www.youtube.com/watch?v=Ac_prNjFLyA">長尺動画で理解する</a> ／
+<a href="https://www.youtube.com/watch?v=Ac_prNjFLyA">詳しい動画を見る</a> ／
 <a href="#material">無料サンプル・教材へ</a>
 </p>
 </div>
@@ -52,12 +52,12 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <h2>単元一覧（科目別）</h2>
 <div class="cards" id="units"></div>
 
-<h2 id="material">教材導線</h2>
-<div class="funnel">
-<span>Shortsで疑問を持つ</span>→<span>長尺で理解する</span>→
-<span>無料サンプルで手順確認</span>→<span>有料教材で演習（1単元980円）</span>
+<h2 id="material">学び方と教材</h2>
+<div class="steps">
+<span>Shortsでつかむ</span>→<span>詳しい動画で理解する</span>→
+<span>無料サンプルで解いてみる</span>→<span>完全版で演習する（1単元980円）</span>
 </div>
-<p>最初の教材は「固有値・固有ベクトル完全版」。無料サンプル（1ページ要約＋演習2問）で中身を確認してから購入を判断できます。</p>
+<p>まずは「固有値・固有ベクトル完全版」から。無料サンプル（1ページ要約＋演習2問）で中身を確認してから購入を判断できます。</p>
 <p>
 <a href="https://note.com/mieru_rikei/n/nbaa72b948373">無料サンプルを読む（note）</a> ／
 <a href="https://note.com/mieru_rikei/n/n4338e5699c90">完全版980円を見る（note）</a> ／
