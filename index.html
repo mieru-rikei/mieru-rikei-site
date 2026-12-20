@@ -21,7 +21,11 @@ canvas{width:100%;max-width:560px;display:block;margin:0 auto;background:#0d1b24
 label{font-size:14px}input[type=range]{width:100%}
 #readout{text-align:center;font-size:16px;min-height:24px}
 .steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.steps span{background:#fff;border:1px solid #d8e6ec;border-radius:999px;padding:8px 14px}
+.steps a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;background:#fff;border:1.5px solid var(--cyan);border-radius:999px;padding:10px 18px;color:var(--ink);font-weight:700;text-decoration:none;text-align:center}
+.steps a:hover,.steps a:focus-visible{background:#e3f6f8;outline:2px solid var(--cyan);outline-offset:2px}
+.steps a:active{background:#cdeef2}
+.steps .arrow{color:var(--mut);font-weight:700}
+@media(max-width:560px){.steps{flex-direction:column;align-items:stretch}.steps a{width:100%}.steps .arrow{text-align:center;transform:rotate(90deg)}}
 footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
 </style>
@@ -54,15 +58,9 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 
 <h2 id="material">学び方と教材</h2>
 <div class="steps">
-<span>Shortsでつかむ</span>→<span>詳しい動画で理解する</span>→
-<span>無料サンプルで解いてみる</span>→<span>完全版で演習する（1単元980円）</span>
+<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">Shortsでつかむ</a><span class="arrow" aria-hidden="true">→</span><a href="https://www.youtube.com/watch?v=Ac_prNjFLyA" target="_blank" rel="noopener">詳しい動画で理解する</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/nbaa72b948373" target="_blank" rel="noopener">無料サンプルで解いてみる</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/n4338e5699c90" target="_blank" rel="noopener">完全版で演習する（1単元980円）</a>
 </div>
 <p>まずは「固有値・固有ベクトル完全版」から。無料サンプル（1ページ要約＋演習2問）で中身を確認してから購入を判断できます。</p>
-<p>
-<a href="https://note.com/mieru_rikei/n/nbaa72b948373">無料サンプルを読む（note）</a> ／
-<a href="https://note.com/mieru_rikei/n/n4338e5699c90">完全版980円を見る（note）</a> ／
-<a href="https://www.youtube.com/@mieru-rikei">YouTubeチャンネル</a>
-</p>
 </main>
 <footer>見える理系大学。教材は学習補助を目的とし、単位取得を保証するものではありません。</footer>
 <script>
