@@ -44,6 +44,11 @@ label{font-size:14px}input[type=range]{width:100%}
 .btn.primary{background:var(--cyan);color:#fff}
 .formula{max-width:560px;margin:10px auto;background:#eef7fa;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7;word-break:break-all}
 .formula b{color:#00707c}
+.copyrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:560px;margin:10px auto 6px}
+.copystatus{color:#00707c;font-size:14px;font-weight:700;min-height:20px}
+.formulafull{max-width:560px;margin:6px auto 10px}
+.formulafull label{display:block;font-size:14px;color:var(--mut);margin:0 0 6px}
+.formulafull textarea{width:100%;min-height:132px;padding:10px 12px;border:1.5px solid #b9d4de;border-radius:10px;background:#fff;color:var(--ink);font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
 footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
 </style>
@@ -102,6 +107,14 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <label>描く速さ <span id="vsp"></span><input id="sp" type="range" min="1" max="5" step="1" value="2"></label>
 </div>
 <div class="formula" id="formulae"></div>
+<div class="copyrow">
+<button class="btn primary" id="copyformula" type="button">式を全部コピー</button>
+<span class="copystatus" id="copystatus" role="status" aria-live="polite"></span>
+</div>
+<div class="formulafull">
+<label for="formulaall">式の全部（選んでコピーもできます）</label>
+<textarea id="formulaall" readonly rows="6" spellcheck="false"></textarea>
+</div>
 <div class="readout" id="readoute"></div>
 <p style="text-align:center;color:var(--mut);font-size:14px">選んだ画像はこの端末の中だけで処理します。どこにも送信されません。</p>
 </div>
@@ -358,6 +371,22 @@ function fmtC(c){
  const sign=c.im<0?'−':'+';
  return `(${c.re.toFixed(1)} ${sign} ${Math.abs(c.im).toFixed(1)}i)`;
 }
+// コピー用の全項テキスト: 現在の円の数ぶんを c0、c1、c-1、c2、c-2… の順に並べる
+function fmtNum(x){
+ const s=x.toFixed(4);
+ return s==='-0.0000'?'0.0000':s;
+}
+function fullFormulaText(kn){
+ const used=epi.coeffs.slice(0,kn).slice()
+  .sort((a,b)=>(Math.abs(a.k)-Math.abs(b.k))||(b.k-a.k));
+ const terms=used.map(c=>{
+  const coef=`(${fmtNum(c.re)} ${c.im<0?'-':'+'} ${fmtNum(Math.abs(c.im))}i)`;
+  if(c.k===0)return coef;
+  const exp=c.k===1?'iθ':(c.k===-1?'-iθ':c.k+'iθ');
+  return `${coef}·e^{${exp}}`;
+ });
+ return `z(θ) = ${terms.join(' + ')}`;
+}
 function updateFormula(){
  const kn=parseInt(document.getElementById('kn').value,10);
  document.getElementById('vk').textContent='= '+kn+'個';
@@ -367,6 +396,26 @@ function updateFormula(){
  document.getElementById('formulae').innerHTML=
   `<b>${epi.label}の式</b>（円${kn}個分）<br>z(θ) = ${top} + …（残り${Math.max(0,kn-4)}項）`+
   `<br>θは0から2πまで進む角度、iは虚数単位です。各項が「半径＝係数の大きさの円を、k回転させる」部品になっています。`;
+ document.getElementById('formulaall').value=fullFormulaText(kn);
+ document.getElementById('copystatus').textContent='';
+}
+async function copyFullFormula(){
+ const kn=parseInt(document.getElementById('kn').value,10);
+ const text=fullFormulaText(kn);
+ const box=document.getElementById('formulaall');
+ const status=document.getElementById('copystatus');
+ box.value=text;
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');
+  await navigator.clipboard.writeText(text);
+  status.textContent=`${kn}項すべてコピーしました`;
+ }catch(e){
+  box.focus();
+  box.select();
+  let ok=false;
+  try{ok=document.execCommand('copy');}catch(e2){ok=false;}
+  status.textContent=ok?`${kn}項すべてコピーしました`:'下の式を選んでコピーしてください';
+ }
 }
 // 描く線は円の数に合わせて細かく計算し、キャッシュして滑らかに描く
 function buildPath(kn){
@@ -588,6 +637,7 @@ document.getElementById('playbtn').addEventListener('click',e=>{
  e.target.textContent=epi.playing?'一時停止':'再生';
 });
 document.getElementById('kn').addEventListener('input',updateFormula);
+document.getElementById('copyformula').addEventListener('click',copyFullFormula);
 setShape(heartPoints(),'ハート');
 document.getElementById('readoute').textContent=presets.heart.msg;
 drawEpicycle();
