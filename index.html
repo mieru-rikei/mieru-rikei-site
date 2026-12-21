@@ -176,7 +176,7 @@ h2,h3{scroll-margin-top:72px}
 <div class="vals" id="valsb"></div>
 <div class="readout" id="readoutb"></div>
 <p style="text-align:center">
-<a href="https://youtu.be/cZBklWRVQTw">詳しい動画を見る</a> ／
+<a href="https://youtu.be/ulv8Y45wNCc">詳しい動画を見る</a> ／
 <a href="https://note.com/mieru_rikei/n/n13305a41690d">無料教材で解いてみる</a>
 </p>
 </div>
@@ -201,7 +201,7 @@ const units=[
 {subject:"熱力学",name:"カルノーサイクル",desc:"熱機関の限界は決まっている",video:"https://www.youtube.com/shorts/66m69GvSi8E"},
 {subject:"流体力学",name:"圧力と浮力",desc:"重い船が、なぜ浮く？"},
 {subject:"流体力学",name:"連続の式",desc:"細い所ほど、速くなる"},
-{subject:"流体力学",name:"ベルヌーイの定理",desc:"速い所ほど、圧力が下がる",video:"https://www.youtube.com/shorts/Eh52EQAeuxA",long:"https://youtu.be/cZBklWRVQTw",note:"https://note.com/mieru_rikei/n/n13305a41690d"},
+{subject:"流体力学",name:"ベルヌーイの定理",desc:"速い所ほど、圧力が下がる",video:"https://www.youtube.com/shorts/Eh52EQAeuxA",long:"https://youtu.be/ulv8Y45wNCc",note:"https://note.com/mieru_rikei/n/n13305a41690d"},
 {subject:"流体力学",name:"レイノルズ数",desc:"乱流は、速さだけでは決まらない",video:"https://www.youtube.com/shorts/U7iGMB1U75I"},
 {subject:"流体力学",name:"ナビエ–ストークス方程式",desc:"水の動きは、まだ解けていない",video:"https://www.youtube.com/shorts/na0aQ4-Nf7o"},
 {subject:"線形代数",name:"固有値・固有ベクトル",desc:"行列に曲げられない矢印がある？",video:"https://www.youtube.com/shorts/UJ3R9I8f_Bg",long:"https://www.youtube.com/watch?v=aDOqCnPyrgo",note:"https://note.com/mieru_rikei/n/nbaa72b948373"},
@@ -524,25 +524,65 @@ function drawEpicycle(){
  }
  requestAnimationFrame(drawEpicycle);
 }
-// 画像から輪郭を取り出す（背景との色の差をぼかしてから縁をたどり、滑らかにする）
-function outlineFromImage(img){
- const S=320,c=document.createElement('canvas');c.width=S;c.height=S;
- const g=c.getContext('2d');
- const scale=Math.min(S/img.width,S/img.height);
- const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
- g.drawImage(img,(S-w)/2,(S-h)/2,w,h);
- const data=g.getImageData(0,0,S,S).data;
+// 画像から輪郭を取り出す。判定は画像を描いた範囲の中だけで行う
+// （範囲外の透明な余白を背景と誤認すると、画像全体が前景＝四角になってしまうため）
+function outlineFromPixels(data,S,rect){
+ const {x0,y0,w,h}=rect;
  const px=(x,y)=>{const i=(y*S+x)*4;return[data[i],data[i+1],data[i+2],data[i+3]];};
- // 四隅の平均を背景色とみなす
- let bg=[0,0,0,0];
- [[2,2],[S-3,2],[2,S-3],[S-3,S-3]].forEach(([x,y])=>{
-  const p=px(x,y);for(let i=0;i<4;i++)bg[i]+=p[i]/4;});
- // 「背景らしくなさ」の点数を付け、ぼかしてギザギザを消す
- let score=new Float32Array(S*S);
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-  const p=px(x,y);
-  score[y*S+x]=p[3]<=40?0:(bg[3]<40?p[3]:
-   Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]));
+ const inRect=(x,y)=>x>=x0&&x<x0+w&&y>=y0&&y<y0+h;
+ // 背景色は描画範囲の四隅と縁から取る（中央値で外れ値に強く）
+ const border=[];
+ for(let x=x0;x<x0+w;x+=3){border.push(px(x,y0+1),px(x,y0+h-2));}
+ for(let y=y0;y<y0+h;y+=3){border.push(px(x0+1,y),px(x0+w-2,y));}
+ const median=arr=>{const a=[...arr].sort((p,q)=>p-q);return a[a.length>>1];};
+ const bg=[0,1,2,3].map(i=>median(border.map(p=>p[i])));
+ // 透明ピクセルの割合（透明背景の画像かどうか）
+ let transp=0;
+ for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(px(x,y)[3]<=40)transp++;
+ const transpRatio=transp/(w*h);
+ const lum=p=>0.299*p[0]+0.587*p[1]+0.114*p[2];
+ const bgLum=lum(bg);
+ // 大津法で明度のしきい値を決める（写真系のフォールバック用）
+ const hist=new Array(256).fill(0);
+ for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+  const p=px(x,y);if(p[3]>40)hist[Math.round(lum(p))]++;}
+ let otsu=128,bestVar=-1;
+ const total=hist.reduce((a,b)=>a+b,0);
+ let sumAll=0;for(let i=0;i<256;i++)sumAll+=i*hist[i];
+ let wB=0,sumB=0;
+ for(let i=0;i<256;i++){
+  wB+=hist[i];if(!wB)continue;
+  const wF=total-wB;if(!wF)break;
+  sumB+=i*hist[i];
+  const mB=sumB/wB,mF=(sumAll-sumB)/wF;
+  const v=wB*wF*(mB-mF)*(mB-mF);
+  if(v>bestVar){bestVar=v;otsu=i;}
+ }
+ // 候補マスクの作り方を複数用意し、四角にならないものを選ぶ
+ const scoreMaps=[];
+ if(transpRatio>0.03){
+  const m=new Float32Array(S*S);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)m[y*S+x]=inRect(x,y)?px(x,y)[3]:0;
+  scoreMaps.push({map:m,thresholds:[70,128,180]});
+ }
+ {
+  const m=new Float32Array(S*S);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+   if(!inRect(x,y))continue;
+   const p=px(x,y);
+   m[y*S+x]=p[3]<=40?0:Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]);
+  }
+  scoreMaps.push({map:m,thresholds:[40,70,110,160,220]});
+ }
+ {
+  // 明度が背景側と反対の領域を前景とする
+  const m=new Float32Array(S*S),dark=bgLum>=otsu;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+   if(!inRect(x,y))continue;
+   const p=px(x,y);if(p[3]<=40)continue;
+   m[y*S+x]=dark?Math.max(0,otsu-lum(p)):Math.max(0,lum(p)-otsu);
+  }
+  scoreMaps.push({map:m,thresholds:[5,25,50]});
  }
  const blur=src=>{
   const tmp=new Float32Array(S*S),out=new Float32Array(S*S),R=2;
@@ -560,29 +600,54 @@ function outlineFromImage(img){
   }
   return out;
  };
- score=blur(blur(score));
- const thr=bg[3]<40?70:40;
- const mask=new Uint8Array(S*S);
- for(let i=0;i<S*S;i++)mask[i]=score[i]>thr?1:0;
- // 一番大きな塊だけを残す
- const seen=new Uint8Array(S*S);let best=[];
- for(let i=0;i<S*S;i++){
-  if(!mask[i]||seen[i])continue;
-  const comp=[],stack=[i];seen[i]=1;
-  while(stack.length){
-   const j=stack.pop();comp.push(j);
-   const x=j%S,y=(j/S)|0;
-   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
-    const nx=x+dx,ny=y+dy;
-    if(nx<0||ny<0||nx>=S||ny>=S)return;
-    const nj=ny*S+nx;
-    if(mask[nj]&&!seen[nj]){seen[nj]=1;stack.push(nj);}
-   });
+ // マスクから一番大きな塊を取り、四角らしさを評価する
+ const evaluate=mask=>{
+  const seen=new Uint8Array(S*S);let best=[];
+  for(let i=0;i<S*S;i++){
+   if(!mask[i]||seen[i])continue;
+   const comp=[],stack=[i];seen[i]=1;
+   while(stack.length){
+    const j=stack.pop();comp.push(j);
+    const x=j%S,y=(j/S)|0;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+     const nx=x+dx,ny=y+dy;
+     if(nx<0||ny<0||nx>=S||ny>=S)return;
+     const nj=ny*S+nx;
+     if(mask[nj]&&!seen[nj]){seen[nj]=1;stack.push(nj);}
+    });
+   }
+   if(comp.length>best.length)best=comp;
   }
-  if(comp.length>best.length)best=comp;
+  if(best.length<200)return null;
+  let minx=S,maxx=0,miny=S,maxy=0;
+  best.forEach(j=>{const x=j%S,y=(j/S)|0;
+   if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;});
+  const bw=maxx-minx+1,bh=maxy-miny+1;
+  const fill=best.length/(bw*bh);              // 外接矩形の埋まり具合（四角だと1に近い）
+  const areaRatio=best.length/(w*h);           // 画像全体に対する前景の割合
+  const touch=(minx<=x0+1)+(maxx>=x0+w-2)+(miny<=y0+1)+(maxy>=y0+h-2);
+  let penalty=0;
+  if(fill>0.93)penalty+=(fill-0.93)*20;        // 四角い
+  if(areaRatio>0.85)penalty+=(areaRatio-0.85)*10;
+  if(areaRatio<0.01)penalty+=(0.01-areaRatio)*20;
+  if(touch>=4)penalty+=1;                      // 四辺すべてに張り付く
+  return{comp:best,penalty,fill,areaRatio};
+ };
+ let chosen=null;
+ for(const {map,thresholds} of scoreMaps){
+  const blurred=blur(blur(map));
+  for(const thr of thresholds){
+   const mask=new Uint8Array(S*S);
+   for(let i=0;i<S*S;i++)mask[i]=blurred[i]>thr?1:0;
+   const ev=evaluate(mask);
+   if(!ev)continue;
+   if(!chosen||ev.penalty<chosen.penalty)chosen=ev;
+   if(ev.penalty===0)break;
+  }
+  if(chosen&&chosen.penalty===0)break;
  }
- if(best.length<200)return null;
- const inBest=new Uint8Array(S*S);best.forEach(j=>inBest[j]=1);
+ if(!chosen)return null;
+ const inBest=new Uint8Array(S*S);chosen.comp.forEach(j=>inBest[j]=1);
  // 内側の穴（目などの白い部分）は輪郭に影響しないよう埋める
  const outside=new Uint8Array(S*S),stack=[];
  for(let x=0;x<S;x++){stack.push(x,(S-1)*S+x);}
@@ -633,6 +698,17 @@ function outlineFromImage(img){
   smoothed.push([sx/(2*W2+1),sy/(2*W2+1)]);
  }
  return smoothed;
+}
+function outlineFromImage(img){
+ const S=320,c=document.createElement('canvas');c.width=S;c.height=S;
+ const g=c.getContext('2d');
+ const scale=Math.min(S/img.width,S/img.height);
+ const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+ const x0=Math.round((S-w)/2),y0=Math.round((S-h)/2);
+ g.clearRect(0,0,S,S);
+ g.drawImage(img,x0,y0,w,h);
+ const data=g.getImageData(0,0,S,S).data;
+ return outlineFromPixels(data,S,{x0,y0,w,h});
 }
 document.getElementById('imgfile').addEventListener('change',e=>{
  const file=e.target.files[0];if(!file)return;
