@@ -132,9 +132,9 @@ h2,h3{scroll-margin-top:72px}
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
 <h3 id="sim-draw" style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
-<p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭と、目や口などの表情を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
+<p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭と、目や口などの表情を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部や、髪の分け目・服のラインのような内側の線も式で描けます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
 <canvas id="cve" width="560" height="420"></canvas>
-<div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span><span><b style="color:#ffd9e8">●</b> 表情（目・口・ほっぺ）</span></div>
+<div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span><span><b style="color:#ffd9e8">●</b> 表情と内側の線</span></div>
 <div class="btnrow">
 <label class="btn primary" for="imgfile">画像を選ぶ</label>
 <input id="imgfile" type="file" accept="image/*" hidden>
@@ -150,7 +150,7 @@ h2,h3{scroll-margin-top:72px}
 <div class="btnrow"><button class="btn" id="cropreset" type="button">範囲を全体に戻す</button></div>
 </div>
 <div class="sliders">
-<label>回転する円の数 <span id="vk"></span><input id="kn" type="range" min="1" max="120" step="1" value="24"></label>
+<label>回転する円の数 <span id="vk"></span><input id="kn" type="range" min="1" max="300" step="1" value="24"></label>
 <label>描く速さ <span id="vsp"></span><input id="sp" type="range" min="1" max="5" step="1" value="2"></label>
 </div>
 <div class="formula" id="formulae"></div>
@@ -376,7 +376,7 @@ function normalizePoints(pts){
  for(let i=0;i<pts.length;i++){
   const a=pts[i],b=pts[(i+1)%pts.length];
   const d=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push(d);total+=d;}
- const N=512,out=[];let acc=0,idx=0;
+ const N=2048,out=[];let acc=0,idx=0;
  for(let i=0;i<N;i++){
   const target=total*i/N;
   while(idx<pts.length-1&&acc+seg[idx]<target){acc+=seg[idx];idx++;}
@@ -389,27 +389,74 @@ function normalizePoints(pts){
  const s=maxR>0?150/maxR:1;
  return{pts:out.map(p=>[(p[0]-cx)*s,(p[1]-cy)*s]),cx,cy,s};
 }
-// 点列を「回転する円」の部品（係数）に分解する
+// 点列を等間隔に並べ直す（中心・大きさは変えない。内側の線用）
+function resampleClosed(pts,N){
+ const seg=[];let total=0;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length];
+  const d=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push(d);total+=d;}
+ if(total<=0)return pts.slice();
+ const out=[];let acc=0,idx=0;
+ for(let i=0;i<N;i++){
+  const target=total*i/N;
+  while(idx<pts.length-1&&acc+seg[idx]<target){acc+=seg[idx];idx++;}
+  const a=pts[idx],b=pts[(idx+1)%pts.length];
+  const r=seg[idx]>0?(target-acc)/seg[idx]:0;
+  out.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]);
+ }
+ return out;
+}
+// 点列を「回転する円」の部品（係数）に分解する。点数が多いので高速な計算（FFT）を使う
 function decompose(pts){
- const N=pts.length,coeffs=[];
- for(let k=-160;k<=160;k++){
-  let re=0,im=0;
-  for(let n=0;n<N;n++){
-   const ang=-2*Math.PI*k*n/N,cos=Math.cos(ang),sin=Math.sin(ang);
-   re+=pts[n][0]*cos-pts[n][1]*sin;
-   im+=pts[n][0]*sin+pts[n][1]*cos;
+ const N=pts.length;
+ const re=new Float64Array(N),im=new Float64Array(N);
+ pts.forEach((p,i)=>{re[i]=p[0];im[i]=p[1];});
+ // ビット反転
+ for(let i=1,j=0;i<N;i++){
+  let bit=N>>1;
+  for(;j&bit;bit>>=1)j^=bit;
+  j^=bit;
+  if(i<j){
+   [re[i],re[j]]=[re[j],re[i]];
+   [im[i],im[j]]=[im[j],im[i]];
   }
-  re/=N;im/=N;
-  coeffs.push({k,re,im,amp:Math.hypot(re,im),phase:Math.atan2(im,re)});
+ }
+ for(let len=2;len<=N;len<<=1){
+  const ang=-2*Math.PI/len,wr0=Math.cos(ang),wi0=Math.sin(ang);
+  for(let i=0;i<N;i+=len){
+   let wr=1,wi=0;
+   for(let j=0;j<len/2;j++){
+    const ur=re[i+j],ui=im[i+j];
+    const vr=re[i+j+len/2]*wr-im[i+j+len/2]*wi;
+    const vi=re[i+j+len/2]*wi+im[i+j+len/2]*wr;
+    re[i+j]=ur+vr;im[i+j]=ui+vi;
+    re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;
+    const nwr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nwr;
+   }
+  }
+ }
+ const coeffs=[];
+ for(let i=0;i<N;i++){
+  const k=i<=N/2?i:i-N;
+  const cr=re[i]/N,ci=im[i]/N;
+  coeffs.push({k,re:cr,im:ci,amp:Math.hypot(cr,ci),phase:Math.atan2(ci,cr)});
  }
  coeffs.sort((a,b)=>b.amp-a.amp);
  return coeffs;
 }
+// 内側の線1本ぶんの係数。開いた線は往復する閉じた道として扱う
+function faceCoeffs(pts,closed){
+ const loop=closed?pts:pts.concat(pts.slice(1,-1).reverse());
+ return decompose(resampleClosed(loop,512));
+}
 function setShape(pts,label,face){
  const norm=normalizePoints(pts);
  epi.outline=norm.pts;
- epi.face=(face||[]).map(f=>({closed:f.closed,color:f.color,fill:f.fill,
-  pts:f.pts.map(p=>[(p[0]-norm.cx)*norm.s,(p[1]-norm.cy)*norm.s])}));
+ epi.face=(face||[]).map(f=>{
+  const pts=f.pts.map(p=>[(p[0]-norm.cx)*norm.s,(p[1]-norm.cy)*norm.s]);
+  return{closed:f.closed,color:f.color,fill:f.fill,pts,
+   coeffs:faceCoeffs(pts,f.closed),pathKey:'',pathPts:[]};
+ });
  epi.coeffs=decompose(epi.outline);
  epi.t=0;epi.label=label;epi.pathKey='';
  updateFormula();
@@ -423,16 +470,30 @@ function fmtNum(x){
  const s=x.toFixed(4);
  return s==='-0.0000'?'0.0000':s;
 }
-function fullFormulaText(kn){
- const used=epi.coeffs.slice(0,kn).slice()
+function termsText(coeffs,kn){
+ const used=coeffs.slice(0,kn).slice()
   .sort((a,b)=>(Math.abs(a.k)-Math.abs(b.k))||(b.k-a.k));
- const terms=used.map(c=>{
+ return used.map(c=>{
   const coef=`(${fmtNum(c.re)} ${c.im<0?'-':'+'} ${fmtNum(Math.abs(c.im))}i)`;
   if(c.k===0)return coef;
   const exp=c.k===1?'iθ':(c.k===-1?'-iθ':c.k+'iθ');
   return `${coef}·e^{${exp}}`;
- });
- return `z(θ) = ${terms.join(' + ')}`;
+ }).join(' + ');
+}
+// 内側の線1本に使う円の数（本体の数に連動し、最大160個）
+function faceKn(kn){return Math.max(4,Math.min(160,Math.round(kn*0.6)));}
+function fullFormulaText(kn){
+ const lines=[`z(θ) = ${termsText(epi.coeffs,kn)}`];
+ if(epi.face.length){
+  lines.push(`（ここから内側の線 ${epi.face.length}本。各行が1本ぶんの式で、座標は本体と同じ中心・同じ大きさです）`);
+  epi.face.forEach((f,i)=>{
+   lines.push(`z${i+1}(θ) = ${termsText(f.coeffs,faceKn(kn))}`);
+  });
+ }
+ return lines.join('\n\n');
+}
+function totalTerms(kn){
+ return kn+epi.face.length*faceKn(kn);
 }
 function updateFormula(){
  const kn=parseInt(document.getElementById('kn').value,10);
@@ -442,7 +503,8 @@ function updateFormula(){
   `${fmtC(c)}·e<sup>${c.k===0?'0':(c.k===1?'iθ':(c.k===-1?'−iθ':c.k+'iθ'))}</sup>`).join(' + ');
  document.getElementById('formulae').innerHTML=
   `<b>${epi.label}の式</b>（円${kn}個分）<br>z(θ) = ${top} + …（残り${Math.max(0,kn-4)}項）`+
-  `<br>θは0から2πまで進む角度、iは虚数単位です。各項が「半径＝係数の大きさの円を、k回転させる」部品になっています。`;
+  `<br>θは0から2πまで進む角度、iは虚数単位です。各項が「半径＝係数の大きさの円を、k回転させる」部品になっています。`+
+  (epi.face.length?`<br>内側の線${epi.face.length}本も、それぞれ${faceKn(kn)}項の式で描いています（コピーには全部入ります）。`:'');
  document.getElementById('formulaall').value=fullFormulaText(kn);
  document.getElementById('copystatus').textContent='';
 }
@@ -455,30 +517,47 @@ async function copyFullFormula(){
  try{
   if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');
   await navigator.clipboard.writeText(text);
-  status.textContent=`${kn}項すべてコピーしました`;
+  status.textContent=`全${totalTerms(kn)}項すべてコピーしました`;
  }catch(e){
   box.focus();
   box.select();
   let ok=false;
   try{ok=document.execCommand('copy');}catch(e2){ok=false;}
-  status.textContent=ok?`${kn}項すべてコピーしました`:'下の式を選んでコピーしてください';
+  status.textContent=ok?`全${totalTerms(kn)}項すべてコピーしました`:'下の式を選んでコピーしてください';
  }
 }
-// 描く線は円の数に合わせて細かく計算し、キャッシュして滑らかに描く
+// 描く線は円の数に合わせて細かく計算し、キャッシュして滑らかに描く。
+// 各項は少しずつ回しながら足すので、円300個でも軽い
+function buildPathFrom(coeffs,kn,maxM){
+ const used=coeffs.slice(0,kn);
+ const M=Math.min(maxM,Math.max(720,kn*12));
+ const xs=new Float64Array(M+1),ys=new Float64Array(M+1);
+ used.forEach(c=>{
+  const stepA=2*Math.PI*c.k/M;
+  const sr=Math.cos(stepA),si=Math.sin(stepA);
+  let zr=c.amp*Math.cos(c.phase),zi=c.amp*Math.sin(c.phase);
+  for(let i=0;i<=M;i++){
+   xs[i]+=zr;ys[i]+=zi;
+   const nzr=zr*sr-zi*si;zi=zr*si+zi*sr;zr=nzr;
+  }
+ });
+ const pts=[];
+ for(let i=0;i<=M;i++)pts.push([xs[i],ys[i]]);
+ return pts;
+}
 function buildPath(kn){
  const key=epi.label+'/'+kn;
  if(epi.pathKey===key)return epi.pathPts;
- const used=epi.coeffs.slice(0,kn);
- const M=Math.min(1600,Math.max(720,kn*12));
- const pts=[];
- for(let i=0;i<=M;i++){
-  const t=i/M;let x=0,y=0;
-  used.forEach(c=>{const a=2*Math.PI*c.k*t+c.phase;
-   x+=c.amp*Math.cos(a);y+=c.amp*Math.sin(a);});
-  pts.push([x,y]);
- }
- epi.pathKey=key;epi.pathPts=pts;
- return pts;
+ epi.pathKey=key;
+ epi.pathPts=buildPathFrom(epi.coeffs,kn,3600);
+ return epi.pathPts;
+}
+function buildFacePath(f,kn){
+ const key=kn;
+ if(f.pathKey===key)return f.pathPts;
+ f.pathKey=key;
+ f.pathPts=buildPathFrom(f.coeffs,kn,1600);
+ return f.pathPts;
 }
 function drawEpicycle(){
  const kn=parseInt(document.getElementById('kn').value,10);
@@ -492,15 +571,24 @@ function drawEpicycle(){
  ectx.beginPath();
  epi.outline.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
  ectx.closePath();ectx.stroke();ectx.setLineDash([]);
- // 顔パーツなど内側の線（描き進むにつれて浮かび上がる）
- const faceAlpha=Math.min(1,0.12+epi.t*1.3);
+ // 表情と内側の線も、それぞれの式で描く（本体と同じ進み具合で描かれる）
+ const faceAlpha=Math.min(1,0.15+epi.t*1.2);
  if(epi.showFace)epi.face.forEach(f=>{
+  const fp=buildFacePath(f,faceKn(kn));
+  const fupto=Math.max(1,Math.floor(epi.t*(fp.length-1)));
   ectx.globalAlpha=faceAlpha;
-  ectx.strokeStyle=f.color||'#ffd9e8';ectx.lineWidth=2.6;
+  if(f.fill){
+   ectx.fillStyle=f.color||'#ffd9e8';
+   ectx.beginPath();
+   fp.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
+   ectx.closePath();ectx.fill();
+  }
+  ectx.strokeStyle=f.color||'#ffd9e8';ectx.lineWidth=2.4;
   ectx.beginPath();
-  f.pts.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
-  if(f.closed)ectx.closePath();
-  if(f.fill){ectx.fillStyle=f.color||'#ffd9e8';ectx.fill();}
+  for(let i=0;i<=fupto;i++){
+   const p=fp[i];
+   i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]);
+  }
   ectx.stroke();
  });
  ectx.globalAlpha=1;
@@ -537,6 +625,186 @@ function drawEpicycle(){
 }
 // 画像から輪郭を取り出す。判定は画像を描いた範囲の中だけで行う
 // （範囲外の透明な余白を背景と誤認すると、画像全体が前景＝四角になってしまうため）
+function boxBlur(src,S){
+ // 横・縦の移動平均（累積和で速く）。半径2pxを2回かけると細い線は残りつつノイズだけ消える
+ const tmp=new Float32Array(S*S),out=new Float32Array(S*S),R=2;
+ const pre=new Float64Array(S+1);
+ for(let y=0;y<S;y++){
+  pre[0]=0;
+  for(let x=0;x<S;x++)pre[x+1]=pre[x]+src[y*S+x];
+  for(let x=0;x<S;x++){
+   const a=Math.max(0,x-R),b=Math.min(S-1,x+R);
+   tmp[y*S+x]=(pre[b+1]-pre[a])/(b-a+1);
+  }
+ }
+ for(let x=0;x<S;x++){
+  pre[0]=0;
+  for(let y=0;y<S;y++)pre[y+1]=pre[y]+tmp[y*S+x];
+  for(let y=0;y<S;y++){
+   const a=Math.max(0,y-R),b=Math.min(S-1,y+R);
+   out[y*S+x]=(pre[b+1]-pre[a])/(b-a+1);
+  }
+ }
+ return out;
+}
+// 連結成分に分ける（候補選びは半分の大きさで評価して速くする）
+function labelComponents(mask,SS,bd){
+ const seen=new Uint8Array(SS*SS),comps=[];
+ const stack=new Int32Array(SS*SS);
+ for(let yy=bd.y0;yy<bd.y0+bd.h;yy++)for(let xx=bd.x0;xx<bd.x0+bd.w;xx++){
+  const i=yy*SS+xx;
+  if(!mask[i]||seen[i])continue;
+  const comp=[];let sp=0;
+  stack[sp++]=i;seen[i]=1;
+  let minx=SS,maxx=0,miny=SS,maxy=0;
+  while(sp>0){
+   const j=stack[--sp];comp.push(j);
+   const x=j%SS,y=(j/SS)|0;
+   if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+   if(x>0){const nj=j-1;if(mask[nj]&&!seen[nj]){seen[nj]=1;stack[sp++]=nj;}}
+   if(x<SS-1){const nj=j+1;if(mask[nj]&&!seen[nj]){seen[nj]=1;stack[sp++]=nj;}}
+   if(y>0){const nj=j-SS;if(mask[nj]&&!seen[nj]){seen[nj]=1;stack[sp++]=nj;}}
+   if(y<SS-1){const nj=j+SS;if(mask[nj]&&!seen[nj]){seen[nj]=1;stack[sp++]=nj;}}
+  }
+  const touch=(minx<=bd.x0+1)+(maxx>=bd.x0+bd.w-2)+(miny<=bd.y0+1)+(maxy>=bd.y0+bd.h-2);
+  comps.push({comp,minx,maxx,miny,maxy,touch});
+ }
+ return comps.sort((a,b)=>b.comp.length-a.comp.length);
+}
+// マスクから本体の塊を取り、四角らしさを評価する。
+// 画像の縁に触れている成分は背景の残りや上部の文字であることが多いので除外し、
+// 残りの中で一番大きな成分（キャラクター本体）を輪郭にする
+function evaluateMask(mask,SS,bd){
+ const comps=labelComponents(mask,SS,bd);
+ if(!comps.length||comps[0].comp.length<bd.w*bd.h*0.004)return null;
+ const inner=comps.filter(c=>c.touch===0);
+ const substantial=Math.max(bd.w*bd.h*0.004,bd.w*bd.h*0.01);
+ let pick;
+ if(inner.length&&inner[0].comp.length>=substantial){
+  pick=inner[0];
+ }else{
+  // 本体が縁に触れている画像向け: 四辺近くに張り付く背景らしい塊だけ除く
+  const rest=comps.filter(c=>!(c.touch>=3||(c.touch>=2&&c.comp.length>bd.w*bd.h*0.75)));
+  pick=(rest.length?rest:comps)[0];
+  if(pick.comp.length<bd.w*bd.h*0.004)return null;
+ }
+ const bw=pick.maxx-pick.minx+1,bh=pick.maxy-pick.miny+1;
+ const fill=pick.comp.length/(bw*bh);         // 外接矩形の埋まり具合（四角だと1に近い）
+ const areaRatio=pick.comp.length/(bd.w*bd.h); // 画像全体に対する前景の割合
+ let penalty=0;
+ if(fill>0.88)penalty+=(fill-0.88)*20;        // 四角い
+ if(areaRatio>0.65)penalty+=(areaRatio-0.65)*10;
+ if(areaRatio<0.15)penalty+=(0.15-areaRatio)*3; // 小さな断片（背景の隅・文字）を本体と誤認しない
+ if(fill<0.35)penalty+=(0.35-fill);
+ if(bw>bd.w*0.97&&bh>bd.h*0.97)penalty+=2;    // 画像いっぱいの四角
+ if(pick.touch>=2)penalty+=pick.touch;        // 縁に張り付く
+ else if(pick.touch===1)penalty+=0.3;
+ return{comp:pick.comp,penalty,fill,areaRatio,touch:pick.touch};
+}
+function buildScoreMaps(data,S,rect,bgCandidates,transpRatio,bgLum,otsu){
+ const {x0,y0,w,h}=rect;
+ const scoreMaps=[];
+ if(transpRatio>0.03){
+  const m=new Float32Array(S*S);
+  for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)
+   m[y*S+x]=data[(y*S+x)*4+3];
+  scoreMaps.push({map:m,thresholds:[80,140]});
+ }
+ for(const bgc of bgCandidates){
+  const m=new Float32Array(S*S);
+  for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+   const i=(y*S+x)*4;
+   if(data[i+3]<=40)continue;
+   const dr=data[i]-bgc[0],dg=data[i+1]-bgc[1],db=data[i+2]-bgc[2];
+   m[y*S+x]=Math.sqrt(dr*dr+dg*dg+db*db);
+  }
+  scoreMaps.push({map:m,thresholds:[30,50,75,110,160,230]});
+ }
+ {
+  const m=new Float32Array(S*S),dark=bgLum>=otsu;
+  for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+   const i=(y*S+x)*4;
+   if(data[i+3]<=40)continue;
+   const l=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
+   m[y*S+x]=dark?Math.max(0,otsu-l):Math.max(0,l-otsu);
+  }
+  scoreMaps.push({map:m,thresholds:[8,30]});
+ }
+ return scoreMaps;
+}
+function histAndTransp(data,S,rect){
+ const {x0,y0,w,h}=rect;
+ const hist=new Array(256).fill(0);
+ let transp=0;
+ for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+  const i=(y*S+x)*4;
+  if(data[i+3]<=40){transp++;continue;}
+  hist[Math.round(0.299*data[i]+0.587*data[i+1]+0.114*data[i+2])]++;
+ }
+ return{hist,transpRatio:transp/(w*h)};
+}
+function colorBins(data,S,rect){
+ const {x0,y0,w,h}=rect;
+ const bins=new Map();
+ for(let y=y0;y<y0+h;y+=2)for(let x=x0;x<x0+w;x+=2){
+  const i=(y*S+x)*4;if(data[i+3]<=40)continue;
+  const key=((data[i]>>5)<<6)|((data[i+1]>>5)<<3)|(data[i+2]>>5);
+  const b=bins.get(key)||{n:0,r:0,g:0,b:0};
+  b.n++;b.r+=data[i];b.g+=data[i+1];b.b+=data[i+2];bins.set(key,b);
+ }
+ return bins;
+}
+// 内側の穴を埋める（外側からたどれない場所＝穴）
+function fillHoles(inBest,S){
+ const outside=new Uint8Array(S*S),stack=new Int32Array(S*S);
+ let sp=0;
+ for(let x=0;x<S;x++){stack[sp++]=x;stack[sp++]=(S-1)*S+x;}
+ for(let y=0;y<S;y++){stack[sp++]=y*S;stack[sp++]=y*S+S-1;}
+ while(sp>0){
+  const j=stack[--sp];
+  if(outside[j]||inBest[j])continue;
+  outside[j]=1;
+  const x=j%S,y=(j/S)|0;
+  if(x>0)stack[sp++]=j-1;
+  if(x<S-1)stack[sp++]=j+1;
+  if(y>0)stack[sp++]=j-S;
+  if(y<S-1)stack[sp++]=j+S;
+ }
+ for(let i=0;i<S*S;i++)if(!outside[i])inBest[i]=1;
+}
+// 本体の縁からの距離（内側の線を探す範囲を決めるため）
+function distFromOutside(inBest,S){
+ const dist=new Int16Array(S*S).fill(-1),dq=new Int32Array(S*S);
+ let head=0,tail=0;
+ for(let i=0;i<S*S;i++)if(!inBest[i]){dist[i]=0;dq[tail++]=i;}
+ while(head<tail){
+  const j=dq[head++],x=j%S,y=(j/S)|0,d=dist[j]+1;
+  if(x>0&&dist[j-1]<0){dist[j-1]=d;dq[tail++]=j-1;}
+  if(x<S-1&&dist[j+1]<0){dist[j+1]=d;dq[tail++]=j+1;}
+  if(y>0&&dist[j-S]<0){dist[j-S]=d;dq[tail++]=j-S;}
+  if(y<S-1&&dist[j+S]<0){dist[j+S]=d;dq[tail++]=j+S;}
+ }
+ return dist;
+}
+// 縁をたどる（ムーア近傍追跡）
+function traceMask(mask,S){
+ let start=-1;
+ for(let i=0;i<S*S;i++)if(mask[i]){start=i;break;}
+ if(start<0)return[];
+ const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+ const out=[];let cur=start,back=4;
+ for(let guard=0;guard<S*S*4;guard++){
+  out.push([cur%S,(cur/S)|0]);
+  const cx=cur%S,cy=(cur/S)|0;let found=-1;
+  for(let s2=1;s2<=8;s2++){
+   const d=(back+s2)%8,nx=cx+dirs[d][0],ny=cy+dirs[d][1];
+   if(nx>=0&&ny>=0&&nx<S&&ny<S&&mask[ny*S+nx]){found=d;cur=ny*S+nx;break;}
+  }
+  if(found<0||cur===start)break;
+  back=(found+4)%8;
+ }
+ return out;
+}
 function outlineFromPixels(data,S,rect){
  const {x0,y0,w,h}=rect;
  const px=(x,y)=>{const i=(y*S+x)*4;return[data[i],data[i+1],data[i+2],data[i+3]];};
@@ -551,13 +819,7 @@ function outlineFromPixels(data,S,rect){
   [0,1,2,3].map(i=>median(opaqueBorder.map(p=>p[i]))):null;
  // 画像全体で一番多い色も背景候補にする（表紙画像では縁に文字や帯があり、
  // 縁の中央値が背景色にならないことがあるため。背景はたいてい一番広い）
- const bins=new Map();
- for(let y=y0;y<y0+h;y+=2)for(let x=x0;x<x0+w;x+=2){
-  const p=px(x,y);if(p[3]<=40)continue;
-  const key=((p[0]>>5)<<6)|((p[1]>>5)<<3)|(p[2]>>5);
-  const b=bins.get(key)||{n:0,r:0,g:0,b:0};
-  b.n++;b.r+=p[0];b.g+=p[1];b.b+=p[2];bins.set(key,b);
- }
+ const bins=colorBins(data,S,rect);
  // 背景は「一番多い色」か「2番目に多い色」のどちらかであることが多い
  // （本体が画面いっぱいだと本体の色が一番多くなるため、両方を候補にして比べる）
  const topBins=[...bins.values()].sort((a,b)=>b.n-a.n).slice(0,3)
@@ -570,15 +832,10 @@ function outlineFromPixels(data,S,rect){
  });
  const bg=bgMode;
  // 透明ピクセルの割合（透明背景の画像かどうか）
- let transp=0;
- for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(px(x,y)[3]<=40)transp++;
- const transpRatio=transp/(w*h);
  const lum=p=>0.299*p[0]+0.587*p[1]+0.114*p[2];
  const bgLum=lum(bg);
  // 大津法で明度のしきい値を決める（写真系のフォールバック用）
- const hist=new Array(256).fill(0);
- for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
-  const p=px(x,y);if(p[3]>40)hist[Math.round(lum(p))]++;}
+ const {hist,transpRatio}=histAndTransp(data,S,rect);
  let otsu=128,bestVar=-1;
  const total=hist.reduce((a,b)=>a+b,0);
  let sumAll=0;for(let i=0;i<256;i++)sumAll+=i*hist[i];
@@ -592,152 +849,52 @@ function outlineFromPixels(data,S,rect){
   if(v>bestVar){bestVar=v;otsu=i;}
  }
  // 候補マスクの作り方を複数用意し、四角にならないものを選ぶ
- const scoreMaps=[];
- if(transpRatio>0.03){
-  const m=new Float32Array(S*S);
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++)m[y*S+x]=inRect(x,y)?px(x,y)[3]:0;
-  scoreMaps.push({map:m,thresholds:[70,128,180]});
- }
- for(const bgc of bgCandidates){
-  const m=new Float32Array(S*S);
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-   if(!inRect(x,y))continue;
-   const p=px(x,y);
-   m[y*S+x]=p[3]<=40?0:Math.hypot(p[0]-bgc[0],p[1]-bgc[1],p[2]-bgc[2]);
-  }
-  scoreMaps.push({map:m,thresholds:[25,40,55,70,90,120,170,230]});
- }
- {
-  // 明度が背景側と反対の領域を前景とする
-  const m=new Float32Array(S*S),dark=bgLum>=otsu;
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-   if(!inRect(x,y))continue;
-   const p=px(x,y);if(p[3]<=40)continue;
-   m[y*S+x]=dark?Math.max(0,otsu-lum(p)):Math.max(0,lum(p)-otsu);
-  }
-  scoreMaps.push({map:m,thresholds:[5,25,50]});
- }
- const blur=src=>{
-  const tmp=new Float32Array(S*S),out=new Float32Array(S*S),R=2;
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-   let sum=0,cnt=0;
-   for(let d=-R;d<=R;d++){const nx=x+d;
-    if(nx>=0&&nx<S){sum+=src[y*S+nx];cnt++;}}
-   tmp[y*S+x]=sum/cnt;
-  }
-  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-   let sum=0,cnt=0;
-   for(let d=-R;d<=R;d++){const ny=y+d;
-    if(ny>=0&&ny<S){sum+=tmp[ny*S+x];cnt++;}}
-   out[y*S+x]=sum/cnt;
-  }
-  return out;
- };
- // 連結成分に分ける
- const components=mask=>{
-  const seen=new Uint8Array(S*S),comps=[];
-  for(let i=0;i<S*S;i++){
-   if(!mask[i]||seen[i])continue;
-   const comp=[],stack=[i];seen[i]=1;
-   let minx=S,maxx=0,miny=S,maxy=0;
-   while(stack.length){
-    const j=stack.pop();comp.push(j);
-    const x=j%S,y=(j/S)|0;
-    if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
-    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
-     const nx=x+dx,ny=y+dy;
-     if(nx<0||ny<0||nx>=S||ny>=S)return;
-     const nj=ny*S+nx;
-     if(mask[nj]&&!seen[nj]){seen[nj]=1;stack.push(nj);}
-    });
-   }
-   const touch=(minx<=x0+1)+(maxx>=x0+w-2)+(miny<=y0+1)+(maxy>=y0+h-2);
-   comps.push({comp,minx,maxx,miny,maxy,touch});
-  }
-  return comps.sort((a,b)=>b.comp.length-a.comp.length);
- };
- // マスクから本体の塊を取り、四角らしさを評価する。
- // 画像の縁に触れている成分は背景の残りや上部の文字であることが多いので除外し、
- // 残りの中で一番大きな成分（キャラクター本体）を輪郭にする
- const evaluate=mask=>{
-  const comps=components(mask);
-  if(!comps.length||comps[0].comp.length<200)return null;
-  const inner=comps.filter(c=>c.touch===0);
-  const substantial=Math.max(200,w*h*0.01);
-  let pick;
-  if(inner.length&&inner[0].comp.length>=substantial){
-   pick=inner[0];
-  }else{
-   // 本体が縁に触れている画像向け: 四辺近くに張り付く背景らしい塊だけ除く
-   const rest=comps.filter(c=>!(c.touch>=3||(c.touch>=2&&c.comp.length>w*h*0.75)));
-   pick=(rest.length?rest:comps)[0];
-   if(pick.comp.length<200)return null;
-  }
-  const bw=pick.maxx-pick.minx+1,bh=pick.maxy-pick.miny+1;
-  const fill=pick.comp.length/(bw*bh);         // 外接矩形の埋まり具合（四角だと1に近い）
-  const areaRatio=pick.comp.length/(w*h);      // 画像全体に対する前景の割合
-  let penalty=0;
-  if(fill>0.88)penalty+=(fill-0.88)*20;        // 四角い
-  if(areaRatio>0.65)penalty+=(areaRatio-0.65)*10;
-  if(areaRatio<0.15)penalty+=(0.15-areaRatio)*3; // 小さな断片（背景の隅・文字）を本体と誤認しない
-  if(fill<0.35)penalty+=(0.35-fill);
-  if(bw>w*0.97&&bh>h*0.97)penalty+=2;          // 画像いっぱいの四角
-  if(pick.touch>=2)penalty+=pick.touch;        // 縁に張り付く
-  else if(pick.touch===1)penalty+=0.3;
-  return{comp:pick.comp,penalty,fill,areaRatio,touch:pick.touch};
- };
+ const scoreMaps=buildScoreMaps(data,S,rect,bgCandidates,transpRatio,bgLum,otsu);
+ const blur=src=>boxBlur(src,S);
+ const components=labelComponents;
+ const evaluate=evaluateMask;
+ // 候補（背景の取り方×しきい値）は半分の大きさで比べて選び、最後に元の大きさで本体を取る
+ const HS=S>>1,hbd={x0:x0>>1,y0:y0>>1,w:w>>1,h:h>>1};
  let chosen=null;
  for(const {map,thresholds} of scoreMaps){
   const blurred=blur(blur(map));
+  const half=new Float32Array(HS*HS);
+  for(let y=0;y<HS;y++)for(let x=0;x<HS;x++){
+   const i=(2*y)*S+2*x;
+   half[y*HS+x]=(blurred[i]+blurred[i+1]+blurred[i+S]+blurred[i+S+1])/4;
+  }
   for(const thr of thresholds){
-   const mask=new Uint8Array(S*S);
-   for(let i=0;i<S*S;i++)mask[i]=blurred[i]>thr?1:0;
-   const ev=evaluate(mask);
+   const mask=new Uint8Array(HS*HS);
+   for(let i=0;i<HS*HS;i++)mask[i]=half[i]>thr?1:0;
+   const ev=evaluate(mask,HS,hbd);
    if(!ev)continue;
    // 早期終了しない: 背景候補を取り違えた候補が先に来ても、全候補を比べて選ぶ
    if(!chosen||ev.penalty<chosen.penalty-0.01||
-      (Math.abs(ev.penalty-chosen.penalty)<=0.01&&ev.areaRatio>chosen.areaRatio))chosen=ev;
+      (Math.abs(ev.penalty-chosen.penalty)<=0.01&&ev.areaRatio>chosen.areaRatio))
+    chosen={...ev,blurred,thr};
   }
  }
  if(!chosen)return null;
+ const finalMask=new Uint8Array(S*S);
+ for(let i=0;i<S*S;i++)finalMask[i]=chosen.blurred[i]>chosen.thr?1:0;
+ const finalEv=evaluate(finalMask,S,rect);
+ if(!finalEv)return null;
+ chosen={...chosen,comp:finalEv.comp};
  const inBest=new Uint8Array(S*S);chosen.comp.forEach(j=>inBest[j]=1);
  // 内側の穴（目などの白い部分）は輪郭に影響しないよう埋める
- const outside=new Uint8Array(S*S),stack=[];
- for(let x=0;x<S;x++){stack.push(x,(S-1)*S+x);}
- for(let y=0;y<S;y++){stack.push(y*S,y*S+S-1);}
- while(stack.length){
-  const j=stack.pop();
-  if(outside[j]||inBest[j])continue;
-  outside[j]=1;
-  const x=j%S,y=(j/S)|0;
-  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
-   const nx=x+dx,ny=y+dy;
-   if(nx>=0&&ny>=0&&nx<S&&ny<S)stack.push(ny*S+nx);
-  });
- }
- for(let i=0;i<S*S;i++)if(!outside[i])inBest[i]=1;
+ fillHoles(inBest,S);
  // 穴埋めでつながった余分な部分があれば、最大成分だけ残す
- const filled=components(inBest);
+ const filled=components(inBest,S,rect);
  if(filled.length>1){
   inBest.fill(0);filled[0].comp.forEach(j=>inBest[j]=1);
  }
  // 表情（目・口・ほっぺなど）: 本体の内側で、本体の色と大きく違う小さな塊を探す
  const detectFace=()=>{
   // 本体の縁から離れた内側だけを見る（輪郭の線そのものを表情と誤認しないため）
-  const dist=new Int16Array(S*S).fill(-1),dq=[];
-  for(let i=0;i<S*S;i++)if(!inBest[i]){dist[i]=0;dq.push(i);}
-  for(let head=0;head<dq.length;head++){
-   const j=dq[head],x=j%S,y=(j/S)|0;
-   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
-    const nx=x+dx,ny=y+dy;
-    if(nx<0||ny<0||nx>=S||ny>=S)return;
-    const nj=ny*S+nx;
-    if(dist[nj]<0){dist[nj]=dist[j]+1;dq.push(nj);}
-   });
-  }
+  const dist=distFromOutside(inBest,S);
   const bodyArea=chosen.comp.length;
   const innerPx=[];
-  for(let i=0;i<S*S;i++)if(inBest[i]&&dist[i]>6){
+  for(let i=0;i<S*S;i+=3)if(inBest[i]&&dist[i]>4){
    const p=px(i%S,(i/S)|0);if(p[3]>40)innerPx.push(p);
   }
   if(innerPx.length<300)return[];
@@ -745,37 +902,25 @@ function outlineFromPixels(data,S,rect){
   const base=[0,1,2].map(i=>median(innerPx.map(p=>p[i])));
   const fmask=new Uint8Array(S*S);
   for(let i=0;i<S*S;i++){
-   if(!inBest[i]||dist[i]<=6)continue;
+   if(!inBest[i]||dist[i]<=3)continue;
    const p=px(i%S,(i/S)|0);if(p[3]<=40)continue;
    const d=Math.hypot(p[0]-base[0],p[1]-base[1],p[2]-base[2]);
-   if(d>60)fmask[i]=1;
+   if(d>45)fmask[i]=1;
   }
-  const comps=components(fmask).filter(c=>{
+  const comps=components(fmask,S,rect).filter(c=>{
    const cw=c.maxx-c.minx+1,ch=c.maxy-c.miny+1;
-   return c.comp.length>=Math.max(25,bodyArea*0.001)&&
-    c.comp.length<=bodyArea*0.06&&cw<=S*0.55&&ch<=S*0.55;
-  }).slice(0,20);
-  const trace=mask=>{
-   let st=0;for(let i=0;i<S*S;i++)if(mask[i]){st=i;break;}
-   const dirs2=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
-   const out=[];let cur2=st,back2=4;
-   for(let guard=0;guard<S*S;guard++){
-    out.push([cur2%S,(cur2/S)|0]);
-    const cx2=cur2%S,cy2=(cur2/S)|0;let found2=-1;
-    for(let s3=1;s3<=8;s3++){
-     const d2=(back2+s3)%8,nx=cx2+dirs2[d2][0],ny=cy2+dirs2[d2][1];
-     if(nx>=0&&ny>=0&&nx<S&&ny<S&&mask[ny*S+nx]){found2=d2;cur2=ny*S+nx;break;}
-    }
-    if(found2<0||cur2===st)break;
-    back2=(found2+4)%8;
-   }
-   return out;
-  };
+   const fillRatio=c.comp.length/(cw*ch);
+   // 目・ほっぺのような塊は小さめに、髪の分け目・服のラインのような細い線は大きくても拾う
+   const maxArea=fillRatio<0.35?bodyArea*0.18:bodyArea*0.06;
+   return c.comp.length>=Math.max(14,bodyArea*0.0004)&&
+    c.comp.length<=maxArea&&cw<=S*0.85&&ch<=S*0.85;
+  }).slice(0,40);
+  const trace=mask=>traceMask(mask,S);
   return comps.map(c=>{
    const m=new Uint8Array(S*S);c.comp.forEach(j=>m[j]=1);
    let fpts=trace(m);
-   if(fpts.length>140){
-    const step=Math.ceil(fpts.length/140);
+   if(fpts.length>700){
+    const step=Math.ceil(fpts.length/700);
     fpts=fpts.filter((_,i)=>i%step===0);
    }
    let r=0,g=0,b=0;
@@ -790,33 +935,19 @@ function outlineFromPixels(data,S,rect){
   }).filter(f=>f.pts.length>=4);
  };
  const faceParts=detectFace();
- // 縁をたどる（ムーア近傍追跡）
- let start=0;
- for(let i=0;i<S*S;i++)if(inBest[i]){start=i;break;}
- const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
- let pts=[];let cur=start,back=4;
- for(let guard=0;guard<S*S*4;guard++){
-  pts.push([cur%S,(cur/S)|0]);
-  const cx=cur%S,cy=(cur/S)|0;let found=-1;
-  for(let s2=1;s2<=8;s2++){
-   const d=(back+s2)%8,nx=cx+dirs[d][0],ny=cy+dirs[d][1];
-   if(nx>=0&&ny>=0&&nx<S&&ny<S&&inBest[ny*S+nx]){found=d;cur=ny*S+nx;break;}
-  }
-  if(found<0||cur===start)break;
-  back=(found+4)%8;
- }
+ let pts=traceMask(inBest,S);
  if(pts.length<60)return null;
- // 角を丸める平滑化（2回）＋移動平均で滑らかな輪郭にする
- for(let iter=0;iter<2;iter++){
+ // 平滑化は弱めに1回だけ（髪の毛先や指のような細部を残すため）
+ {
   const out=[];
   for(let i=0;i<pts.length;i++){
    const a=pts[i],b=pts[(i+1)%pts.length];
-   out.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25]);
-   out.push([a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);
+   out.push([a[0]*0.85+b[0]*0.15,a[1]*0.85+b[1]*0.15]);
+   out.push([a[0]*0.15+b[0]*0.85,a[1]*0.15+b[1]*0.85]);
   }
   pts=out;
  }
- const W2=4,smoothed=[];
+ const W2=2,smoothed=[];
  for(let i=0;i<pts.length;i++){
   let sx=0,sy=0;
   for(let d=-W2;d<=W2;d++){
@@ -832,11 +963,11 @@ function outlineFromPixels(data,S,rect){
  return smoothed;
 }
 function outlineFromImage(img,crop){
- const S=320,c=document.createElement('canvas');c.width=S;c.height=S;
+ const S=512,c=document.createElement('canvas');c.width=S;c.height=S;
  const g=c.getContext('2d');
  const sx=crop?crop.x*img.width:0,sy=crop?crop.y*img.height:0;
  const sw=crop?crop.w*img.width:img.width,sh=crop?crop.h*img.height:img.height;
- const avail=S-48; // 周囲に余白を残す
+ const avail=S-64; // 周囲に余白を残す
  const scale=Math.min(avail/sw,avail/sh);
  const w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
  const x0=Math.round((S-w)/2),y0=Math.round((S-h)/2);
@@ -844,8 +975,8 @@ function outlineFromImage(img,crop){
  g.drawImage(img,sx,sy,sw,sh,x0,y0,w,h);
  const data=g.getImageData(0,0,S,S).data;
  // 判定範囲は描いた範囲より少し広げ、枠の端にある本体を「縁に触れた成分」と誤認しない
- const rect={x0:Math.max(0,x0-12),y0:Math.max(0,y0-12),
-  w:Math.min(S,w+24),h:Math.min(S,h+24)};
+ const rect={x0:Math.max(0,x0-16),y0:Math.max(0,y0-16),
+  w:Math.min(S,w+32),h:Math.min(S,h+32)};
  const pts=outlineFromPixels(data,S,rect);
  if(pts&&pts.bbox){
   // bboxを元の画像全体に対する割合へ戻す
@@ -890,7 +1021,7 @@ function extractCrop(){
 }
 function scheduleExtract(){
  clearTimeout(cropTimer);
- cropTimer=setTimeout(extractCrop,120);
+ cropTimer=setTimeout(extractCrop,200);
 }
 function cropPos(e){
  const r=cropCv.getBoundingClientRect();
