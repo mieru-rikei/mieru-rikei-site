@@ -110,13 +110,13 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 
 <h2 id="material">学び方と教材</h2>
 <div class="steps">
-<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">Shortsでつかむ</a><span class="arrow" aria-hidden="true">→</span><a href="https://www.youtube.com/watch?v=aDOqCnPyrgo" target="_blank" rel="noopener">詳しい動画で理解する</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/nbaa72b948373" target="_blank" rel="noopener">無料サンプルで解いてみる</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/n4338e5699c90" target="_blank" rel="noopener">完全版で演習する（1単元980円）</a>
+<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">1分解説でつかむ</a><span class="arrow" aria-hidden="true">→</span><a href="https://www.youtube.com/watch?v=aDOqCnPyrgo" target="_blank" rel="noopener">詳しい動画で理解する</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/nbaa72b948373" target="_blank" rel="noopener">無料サンプルで解いてみる</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/n4338e5699c90" target="_blank" rel="noopener">完全版で演習する（1単元980円）</a>
 </div>
 <p>まずは「固有値・固有ベクトル完全版」から。無料サンプル（1ページ要約＋演習2問）で中身を確認してから購入を判断できます。</p>
 </main>
 <footer>見える理系大学。教材は学習補助を目的とし、単位取得を保証するものではありません。</footer>
 <script>
-// video: 公開済みShorts、long: 公開済み長尺、note: 無料サンプル。未確認・未公開は空にして「動画は順次公開」と表示する
+// video: 公開済み1分解説、long: 公開済み長尺、note: 無料サンプル。未確認・未公開は空にして「1分解説は順次公開」と表示する
 const units=[
 {subject:"熱力学",name:"状態方程式",desc:"温度・圧力・体積、決めるのは2つだけ"},
 {subject:"熱力学",name:"熱力学第一法則",desc:"熱は消えない、姿を変えるだけ",video:"https://www.youtube.com/shorts/cgh7nDd0we0"},
@@ -135,12 +135,12 @@ const units=[
 {subject:"パソコン",name:"CPUの仕組み",desc:"計算しかしていない頭脳",video:"https://www.youtube.com/shorts/2Qa7C9bOctY"}];
 document.getElementById('units').innerHTML=units.map(u=>{
  const links=[
-  u.video?`<a href="${u.video}" target="_blank" rel="noopener">動画を見る</a>`:'',
-  u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の動画</a>`:'',
-  u.long?`<a href="${u.long}" target="_blank" rel="noopener">${u.video?'詳しい動画':'動画を見る'}</a>`:'',
+  u.video?`<a href="${u.video}" target="_blank" rel="noopener">1分解説を見る</a>`:'',
+  u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
+  u.long?`<a href="${u.long}" target="_blank" rel="noopener">詳しい動画</a>`:'',
   u.note?`<a href="${u.note}" target="_blank" rel="noopener">無料サンプル</a>`:''
  ].join('');
- return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">動画は順次公開</span>'}</div>`;
+ return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
 }).join('');
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
