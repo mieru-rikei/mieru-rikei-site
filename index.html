@@ -38,6 +38,12 @@ label{font-size:14px}input[type=range]{width:100%}
 .steps a:active{background:#cdeef2}
 .steps .arrow{color:var(--mut);font-weight:700}
 @media(max-width:560px){.steps{flex-direction:column;align-items:stretch}.steps a{width:100%}.steps .arrow{text-align:center;transform:rotate(90deg)}}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px auto;max-width:560px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border:1.5px solid var(--cyan);border-radius:999px;background:#fff;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:#e3f6f8;outline:2px solid var(--cyan);outline-offset:2px}
+.btn.primary{background:var(--cyan);color:#fff}
+.formula{max-width:560px;margin:10px auto;background:#eef7fa;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7;word-break:break-all}
+.formula b{color:#00707c}
 footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
 </style>
@@ -78,6 +84,24 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <p style="text-align:center">
 <a href="https://www.youtube.com/watch?v=QPs8X6pmYic">詳しい動画を見る</a>
 </p>
+<hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
+<h3 style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
+<p>好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。背景が白か透明で、形がはっきりした画像が向いています。</p>
+<canvas id="cve" width="560" height="420"></canvas>
+<div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span></div>
+<div class="btnrow">
+<label class="btn primary" for="imgfile">画像を選ぶ</label>
+<input id="imgfile" type="file" accept="image/*" hidden>
+<button class="btn" id="samplebtn" type="button">ハートで試す</button>
+<button class="btn" id="playbtn" type="button">一時停止</button>
+</div>
+<div class="sliders">
+<label>回転する円の数 <span id="vk"></span><input id="kn" type="range" min="1" max="80" step="1" value="24"></label>
+<label>描く速さ <span id="vsp"></span><input id="sp" type="range" min="1" max="5" step="1" value="2"></label>
+</div>
+<div class="formula" id="formulae"></div>
+<div class="readout" id="readoute"></div>
+<p style="text-align:center;color:var(--mut);font-size:14px">選んだ画像はこの端末の中だけで処理します。どこにも送信されません。</p>
 </div>
 
 <h2>触ってみる：ベルヌーイの定理シミュレーター</h2>
@@ -218,6 +242,203 @@ function drawFourier(){
 }
 ['n','f'].forEach(i=>document.getElementById(i).addEventListener('input',drawFourier));
 drawFourier();
+
+// 発展版: 画像の輪郭を回転する円の重ね合わせ（フーリエ級数）で描く。処理はすべて端末内
+const cve=document.getElementById('cve'),ectx=cve.getContext('2d');
+let epi={coeffs:[],outline:[],t:0,playing:true,label:'ハート'};
+function heartPoints(){
+ const pts=[];
+ for(let i=0;i<512;i++){const t=i/512*2*Math.PI;
+  pts.push([16*Math.pow(Math.sin(t),3),
+   -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]);}
+ return pts;
+}
+// 輪郭の点列を等間隔に並べ直し、中心と大きさをそろえる
+function normalizePoints(pts){
+ const seg=[];let total=0;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length];
+  const d=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push(d);total+=d;}
+ const N=512,out=[];let acc=0,idx=0;
+ for(let i=0;i<N;i++){
+  const target=total*i/N;
+  while(idx<pts.length-1&&acc+seg[idx]<target){acc+=seg[idx];idx++;}
+  const a=pts[idx],b=pts[(idx+1)%pts.length];
+  const r=seg[idx]>0?(target-acc)/seg[idx]:0;
+  out.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r]);
+ }
+ let cx=0,cy=0;out.forEach(p=>{cx+=p[0];cy+=p[1];});cx/=N;cy/=N;
+ let maxR=0;out.forEach(p=>{maxR=Math.max(maxR,Math.hypot(p[0]-cx,p[1]-cy));});
+ const s=maxR>0?150/maxR:1;
+ return out.map(p=>[(p[0]-cx)*s,(p[1]-cy)*s]);
+}
+// 点列を「回転する円」の部品（係数）に分解する
+function decompose(pts){
+ const N=pts.length,coeffs=[];
+ for(let k=-100;k<=100;k++){
+  let re=0,im=0;
+  for(let n=0;n<N;n++){
+   const ang=-2*Math.PI*k*n/N,cos=Math.cos(ang),sin=Math.sin(ang);
+   re+=pts[n][0]*cos-pts[n][1]*sin;
+   im+=pts[n][0]*sin+pts[n][1]*cos;
+  }
+  re/=N;im/=N;
+  coeffs.push({k,re,im,amp:Math.hypot(re,im),phase:Math.atan2(im,re)});
+ }
+ coeffs.sort((a,b)=>b.amp-a.amp);
+ return coeffs;
+}
+function setShape(pts,label){
+ epi.outline=normalizePoints(pts);
+ epi.coeffs=decompose(epi.outline);
+ epi.t=0;epi.label=label;
+ updateFormula();
+}
+function fmtC(c){
+ const sign=c.im<0?'−':'+';
+ return `(${c.re.toFixed(1)} ${sign} ${Math.abs(c.im).toFixed(1)}i)`;
+}
+function updateFormula(){
+ const kn=parseInt(document.getElementById('kn').value,10);
+ document.getElementById('vk').textContent='= '+kn+'個';
+ const used=epi.coeffs.slice(0,kn);
+ const top=used.slice(0,4).map(c=>
+  `${fmtC(c)}·e<sup>${c.k===0?'0':(c.k===1?'iθ':(c.k===-1?'−iθ':c.k+'iθ'))}</sup>`).join(' + ');
+ document.getElementById('formulae').innerHTML=
+  `<b>${epi.label}の式</b>（円${kn}個分）<br>z(θ) = ${top} + …（残り${Math.max(0,kn-4)}項）`+
+  `<br>θは0から2πまで進む角度、iは虚数単位です。各項が「半径＝係数の大きさの円を、k回転させる」部品になっています。`;
+}
+function drawEpicycle(){
+ const kn=parseInt(document.getElementById('kn').value,10);
+ const sp=parseInt(document.getElementById('sp').value,10);
+ document.getElementById('vsp').textContent='= '+sp+'倍';
+ const W=cve.width,H=cve.height,ox=W/2,oy=H/2;
+ ectx.clearRect(0,0,W,H);
+ // 元の輪郭（破線）
+ ectx.strokeStyle='rgba(160,185,200,.55)';ectx.lineWidth=1.5;ectx.setLineDash([5,5]);
+ ectx.beginPath();
+ epi.outline.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
+ ectx.closePath();ectx.stroke();ectx.setLineDash([]);
+ const used=epi.coeffs.slice(0,kn);
+ const pointAt=t=>{
+  let x=0,y=0;
+  used.forEach(c=>{const a=2*Math.PI*c.k*t+c.phase;
+   x+=c.amp*Math.cos(a);y+=c.amp*Math.sin(a);});
+  return[x,y];
+ };
+ // 描き終えた部分の線
+ ectx.strokeStyle='#00c2d1';ectx.lineWidth=3.5;ectx.beginPath();
+ const steps=Math.max(2,Math.floor(epi.t*360));
+ for(let i=0;i<=steps;i++){
+  const p=pointAt(epi.t*i/steps);
+  i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]);
+ }
+ ectx.stroke();
+ // 回転する円と腕
+ let x=ox,y=oy;
+ used.forEach(c=>{
+  if(c.amp<0.6)return;
+  const a=2*Math.PI*c.k*epi.t+c.phase;
+  const nx=x+c.amp*Math.cos(a),ny=y+c.amp*Math.sin(a);
+  ectx.strokeStyle='rgba(232,168,18,.5)';ectx.lineWidth=1.2;
+  ectx.beginPath();ectx.arc(x,y,c.amp,0,2*Math.PI);ectx.stroke();
+  ectx.strokeStyle='rgba(240,200,90,.85)';ectx.lineWidth=1.6;
+  ectx.beginPath();ectx.moveTo(x,y);ectx.lineTo(nx,ny);ectx.stroke();
+  x=nx;y=ny;
+ });
+ ectx.fillStyle='#fff';ectx.beginPath();ectx.arc(x,y,4.5,0,2*Math.PI);ectx.fill();
+ if(epi.playing){
+  epi.t+=0.0016*sp;
+  if(epi.t>=1)epi.t=0;
+ }
+ requestAnimationFrame(drawEpicycle);
+}
+// 画像から輪郭を取り出す（背景との色の差で形を判定し、一番大きな塊の縁をたどる）
+function outlineFromImage(img){
+ const S=180,c=document.createElement('canvas');c.width=S;c.height=S;
+ const g=c.getContext('2d');
+ const scale=Math.min(S/img.width,S/img.height);
+ const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+ g.drawImage(img,(S-w)/2,(S-h)/2,w,h);
+ const data=g.getImageData(0,0,S,S).data;
+ const px=(x,y)=>{const i=(y*S+x)*4;return[data[i],data[i+1],data[i+2],data[i+3]];};
+ // 四隅の平均を背景色とみなす
+ let bg=[0,0,0,0];
+ [[2,2],[S-3,2],[2,S-3],[S-3,S-3]].forEach(([x,y])=>{
+  const p=px(x,y);for(let i=0;i<4;i++)bg[i]+=p[i]/4;});
+ const mask=new Uint8Array(S*S);
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+  const p=px(x,y);
+  const diff=Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]);
+  mask[y*S+x]=(p[3]>40&&(bg[3]<40||diff>42))?1:0;
+ }
+ // 一番大きな塊だけを残す
+ const seen=new Uint8Array(S*S);let best=[];
+ for(let i=0;i<S*S;i++){
+  if(!mask[i]||seen[i])continue;
+  const comp=[],stack=[i];seen[i]=1;
+  while(stack.length){
+   const j=stack.pop();comp.push(j);
+   const x=j%S,y=(j/S)|0;
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+    const nx=x+dx,ny=y+dy;
+    if(nx<0||ny<0||nx>=S||ny>=S)return;
+    const nj=ny*S+nx;
+    if(mask[nj]&&!seen[nj]){seen[nj]=1;stack.push(nj);}
+   });
+  }
+  if(comp.length>best.length)best=comp;
+ }
+ if(best.length<60)return null;
+ const inBest=new Uint8Array(S*S);best.forEach(j=>inBest[j]=1);
+ // 縁をたどる（ムーア近傍追跡）
+ let start=best[0];
+ best.forEach(j=>{if(j<start)start=j;});
+ const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+ const pts=[];let cur=start,back=4;
+ for(let guard=0;guard<S*S*4;guard++){
+  pts.push([cur%S,(cur/S)|0]);
+  const cx=cur%S,cy=(cur/S)|0;let found=-1;
+  for(let s=1;s<=8;s++){
+   const d=(back+s)%8,nx=cx+dirs[d][0],ny=cy+dirs[d][1];
+   if(nx>=0&&ny>=0&&nx<S&&ny<S&&inBest[ny*S+nx]){found=d;cur=ny*S+nx;break;}
+  }
+  if(found<0||cur===start)break;
+  back=(found+4)%8;
+ }
+ return pts.length>=40?pts:null;
+}
+document.getElementById('imgfile').addEventListener('change',e=>{
+ const file=e.target.files[0];if(!file)return;
+ const url=URL.createObjectURL(file);
+ const img=new Image();
+ img.onload=()=>{
+  URL.revokeObjectURL(url);
+  const pts=outlineFromImage(img);
+  const ro=document.getElementById('readoute');
+  if(!pts){
+   ro.textContent='輪郭を取り出せませんでした。背景が白か透明で、形がはっきりした画像で試してみてください。';
+   return;
+  }
+  setShape(pts,'選んだ絵');
+  ro.innerHTML='輪郭を取り出しました。円の数を<b>1個から増やして</b>いくと、形が育っていく様子が見えます。';
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);
+  document.getElementById('readoute').textContent='画像を読み込めませんでした。別の画像で試してみてください。';};
+ img.src=url;
+});
+document.getElementById('samplebtn').addEventListener('click',()=>{
+ setShape(heartPoints(),'ハート');
+ document.getElementById('readoute').textContent='ハートの輪郭を描いています。好きな画像も選べます。';
+});
+document.getElementById('playbtn').addEventListener('click',e=>{
+ epi.playing=!epi.playing;
+ e.target.textContent=epi.playing?'一時停止':'再生';
+});
+document.getElementById('kn').addEventListener('input',updateFormula);
+setShape(heartPoints(),'ハート');
+document.getElementById('readoute').textContent='ハートの輪郭を描いています。好きな画像も選べます。';
+drawEpicycle();
 
 // ベルヌーイの定理: 細い所ほど速く、圧力は低い。p + (1/2)ρv² は一定（ρ=1000 kg/m³、圧力は kPa）
 const cvb=document.getElementById('cvb'),bctx=cvb.getContext('2d');
