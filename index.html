@@ -50,16 +50,53 @@ label{font-size:14px}input[type=range]{width:100%}
 .formulafull label{display:block;font-size:14px;color:var(--mut);margin:0 0 6px}
 .formulafull textarea{width:100%;min-height:132px;padding:10px 12px;border:1.5px solid #b9d4de;border-radius:10px;background:#fff;color:var(--ink);font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
 footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
+
+.topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 20px;min-height:56px;box-shadow:0 2px 8px rgba(16,34,46,.25)}
+.topbar .sitename{font-weight:800;font-size:18px;color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:56px}
+.burger{width:52px;height:52px;border:none;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:10px}
+.burger span{display:block;width:26px;height:3px;background:#fff;border-radius:2px;transition:transform .25s,opacity .25s}
+.burger:hover,.burger:focus-visible{background:rgba(255,255,255,.12);outline:2px solid var(--cyan);outline-offset:-2px}
+body.menu-open .burger span:nth-child(1){transform:translateY(9px) rotate(45deg)}
+body.menu-open .burger span:nth-child(2){opacity:0}
+body.menu-open .burger span:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+.scrim{position:fixed;inset:0;top:56px;background:rgba(16,34,46,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:98}
+body.menu-open .scrim{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:56px;right:0;z-index:99;background:#fff;width:min(320px,88vw);max-height:calc(100dvh - 56px);overflow-y:auto;border-radius:0 0 0 16px;box-shadow:-4px 8px 24px rgba(16,34,46,.25);transform:translateX(105%);transition:transform .28s ease;padding:10px 0 16px}
+body.menu-open .drawer{transform:translateX(0)}
+.drawer a{display:flex;align-items:center;min-height:52px;padding:10px 22px;color:var(--ink);text-decoration:none;font-weight:700;font-size:16px}
+.drawer a:hover,.drawer a:focus-visible{background:#e3f6f8;outline:none}
+.drawer a.sub{padding-left:40px;font-weight:600;font-size:15px;color:#33505f}
+.drawer .menuhead{padding:12px 22px 4px;color:var(--mut);font-size:13px;font-weight:700}
+body{padding-top:56px}
+h2,h3{scroll-margin-top:72px}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
 </style>
 </head>
 <body>
-<header>
+<div class="topbar">
+<a class="sitename" href="#top">見える理系大学</a>
+<button class="burger" id="burger" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+</div>
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="サイトメニュー">
+<div class="menuhead">ページの中を移動</div>
+<a href="#material">学び方と教材</a>
+<a href="#units-list">単元一覧</a>
+<div class="menuhead">触ってみるシミュレーター</div>
+<a class="sub" href="#sim-eigen">固有値</a>
+<a class="sub" href="#sim-fourier">フーリエ変換</a>
+<a class="sub" href="#sim-draw">発展版：好きな絵を描く</a>
+<a class="sub" href="#sim-bernoulli">ベルヌーイの定理</a>
+<div class="menuhead">外部リンク</div>
+<a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">note教材</a>
+<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">YouTubeチャンネル</a>
+</nav>
+<header id="top">
 <h1>見える理系大学</h1>
 <p>大学の授業で習う単元を、動く図と数式でイメージできる形にします。</p>
 </header>
 <main>
-<h2>まず触ってみる：固有値シミュレーター</h2>
+<h2 id="sim-eigen">まず触ってみる：固有値シミュレーター</h2>
 <div class="sim">
 <p>行列の成分を動かすと、格子の変形と固有ベクトル（金・ピンクの軸）が連動します。向きが変わらない軸を探してみてください。</p>
 <canvas id="cv" width="560" height="420"></canvas>
@@ -76,7 +113,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 </p>
 </div>
 
-<h2>触ってみる：フーリエ変換シミュレーター</h2>
+<h2 id="sim-fourier">触ってみる：フーリエ変換シミュレーター</h2>
 <div class="sim">
 <p>角ばった波（白い破線）は、丸い波の足し算で作れます。足す波の数を増やすと、合計の波（水色）が角に近づいていきます。</p>
 <canvas id="cvf" width="560" height="360"></canvas>
@@ -90,7 +127,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <a href="https://www.youtube.com/watch?v=QPs8X6pmYic">詳しい動画を見る</a>
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
-<h3 style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
+<h3 id="sim-draw" style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
 <p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。背景が白か透明で、形がはっきりした画像が向いています。</p>
 <canvas id="cve" width="560" height="420"></canvas>
 <div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span></div>
@@ -119,7 +156,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 <p style="text-align:center;color:var(--mut);font-size:14px">選んだ画像はこの端末の中だけで処理します。どこにも送信されません。</p>
 </div>
 
-<h2>触ってみる：ベルヌーイの定理シミュレーター</h2>
+<h2 id="sim-bernoulli">触ってみる：ベルヌーイの定理シミュレーター</h2>
 <div class="sim">
 <p>管が細くなると流れは速くなり、その分だけ圧力が下がります。細さと流速を動かして、速い所ほど圧力が低いことを確かめてみてください。</p>
 <canvas id="cvb" width="560" height="360"></canvas>
@@ -144,7 +181,7 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 </p>
 </div>
 
-<h2>単元一覧（科目別）</h2>
+<h2 id="units-list">単元一覧（科目別）</h2>
 <div class="cards" id="units"></div>
 
 <h2 id="material">学び方と教材</h2>
@@ -740,6 +777,21 @@ document.getElementById('nv').addEventListener('input',e=>{
  const x=parseFloat(e.target.value);
  if(Number.isFinite(x))document.getElementById('bv').value=Math.min(3,Math.max(1,x));});
 (function tick(){bPhase+=0.016;drawBernoulli();requestAnimationFrame(tick);})();
+</script>
+
+<script>
+(function(){
+var burger=document.getElementById('burger'),drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim');
+function setOpen(open){
+ document.body.classList.toggle('menu-open',open);
+ burger.setAttribute('aria-expanded',open?'true':'false');
+ burger.setAttribute('aria-label',open?'メニューを閉じる':'メニューを開く');
+}
+burger.addEventListener('click',function(){setOpen(!document.body.classList.contains('menu-open'));});
+scrim.addEventListener('click',function(){setOpen(false);});
+drawer.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){setOpen(false);});});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+})();
 </script>
 </body>
 </html>
