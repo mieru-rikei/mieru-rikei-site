@@ -87,10 +87,10 @@ h2,h3{scroll-margin-top:72px}
 <a href="#material">学び方と教材</a>
 <a href="#units-list">単元一覧</a>
 <div class="menuhead">触ってみるシミュレーター</div>
-<a class="sub" href="#sim-eigen">固有値</a>
-<a class="sub" href="#sim-fourier">フーリエ変換</a>
-<a class="sub" href="#sim-draw">発展版：好きな絵を描く</a>
-<a class="sub" href="#sim-bernoulli">ベルヌーイの定理</a>
+<a class="sub" href="#sim-eigen">【固有値】シミュレーター</a>
+<a class="sub" href="#sim-fourier">【フーリエ変換】シミュレーター</a>
+<a class="sub" href="#sim-draw">【フーリエ級数】発展版：好きな絵を描く</a>
+<a class="sub" href="#sim-bernoulli">【ベルヌーイの定理】シミュレーター</a>
 <div class="menuhead">外部リンク</div>
 <a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">note教材</a>
 <a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">YouTubeチャンネル</a>
@@ -100,7 +100,7 @@ h2,h3{scroll-margin-top:72px}
 <p>大学の授業で習う単元を、動く図と数式でイメージできる形にします。</p>
 </header>
 <main>
-<h2 id="sim-eigen">まず触ってみる：固有値シミュレーター</h2>
+<h2 id="sim-eigen">【固有値】まず触ってみるシミュレーター</h2>
 <div class="sim">
 <p>行列の成分を動かすと、格子の変形と固有ベクトル（金・ピンクの軸）が連動します。向きが変わらない軸を探してみてください。</p>
 <canvas id="cv" width="560" height="420"></canvas>
@@ -112,12 +112,12 @@ h2,h3{scroll-margin-top:72px}
 </div>
 <div id="readout"></div>
 <p style="text-align:center">
-<a href="https://www.youtube.com/watch?v=aDOqCnPyrgo">詳しい動画を見る</a> ／
-<a href="#material">無料サンプル・教材へ</a>
+<a href="https://www.youtube.com/watch?v=aDOqCnPyrgo">【固有値】詳しい動画を見る</a> ／
+<a href="#material">【固有値】無料サンプル・教材へ</a>
 </p>
 </div>
 
-<h2 id="sim-fourier">触ってみる：フーリエ変換シミュレーター</h2>
+<h2 id="sim-fourier">【フーリエ変換】触ってみるシミュレーター</h2>
 <div class="sim">
 <p>角ばった波（白い破線）は、丸い波の足し算で作れます。足す波の数を増やすと、合計の波（水色）が角に近づいていきます。</p>
 <canvas id="cvf" width="560" height="360"></canvas>
@@ -128,10 +128,10 @@ h2,h3{scroll-margin-top:72px}
 </div>
 <div class="readout" id="readoutf"></div>
 <p style="text-align:center">
-<a href="https://www.youtube.com/watch?v=QPs8X6pmYic">詳しい動画を見る</a>
+<a href="https://www.youtube.com/watch?v=QPs8X6pmYic">【フーリエ変換】詳しい動画を見る</a>
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
-<h3 id="sim-draw" style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
+<h3 id="sim-draw" style="margin:0 0 8px">【フーリエ級数】発展版：好きな絵を、回る円の式で描く</h3>
 <p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭と、目や口などの表情を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部や、髪の分け目・服のラインのような内側の線も式で描けます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
 <canvas id="cve" width="560" height="420"></canvas>
 <div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span><span><b style="color:#ffd9e8">●</b> 表情と内側の線</span></div>
@@ -166,7 +166,7 @@ h2,h3{scroll-margin-top:72px}
 <p style="text-align:center;color:var(--mut);font-size:14px">選んだ画像はこの端末の中だけで処理します。どこにも送信されません。</p>
 </div>
 
-<h2 id="sim-bernoulli">触ってみる：ベルヌーイの定理シミュレーター</h2>
+<h2 id="sim-bernoulli">【ベルヌーイの定理】触ってみるシミュレーター</h2>
 <div class="sim">
 <p>管が細くなると流れは速くなり、その分だけ圧力が下がります。細さと流速を動かして、速い所ほど圧力が低いことを確かめてみてください。</p>
 <canvas id="cvb" width="560" height="360"></canvas>
@@ -186,8 +186,8 @@ h2,h3{scroll-margin-top:72px}
 <div class="vals" id="valsb"></div>
 <div class="readout" id="readoutb"></div>
 <p style="text-align:center">
-<a href="https://youtu.be/ulv8Y45wNCc">詳しい動画を見る</a> ／
-<a href="https://note.com/mieru_rikei/n/n13305a41690d">無料教材で解いてみる</a>
+<a href="https://youtu.be/ulv8Y45wNCc">【ベルヌーイの定理】詳しい動画を見る</a> ／
+<a href="https://note.com/mieru_rikei/n/n13305a41690d">【ベルヌーイの定理】無料教材で解いてみる</a>
 </p>
 </div>
 
@@ -196,7 +196,7 @@ h2,h3{scroll-margin-top:72px}
 
 <h2 id="material">学び方と教材</h2>
 <div class="steps">
-<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">1分解説でつかむ</a><span class="arrow" aria-hidden="true">→</span><a href="https://www.youtube.com/watch?v=aDOqCnPyrgo" target="_blank" rel="noopener">詳しい動画で理解する</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/nbaa72b948373" target="_blank" rel="noopener">無料サンプルで解いてみる</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/n4338e5699c90" target="_blank" rel="noopener">完全版で演習する（1単元980円）</a>
+<a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">1分解説でつかむ</a><span class="arrow" aria-hidden="true">→</span><a href="https://www.youtube.com/watch?v=aDOqCnPyrgo" target="_blank" rel="noopener">【固有値】詳しい動画で理解する</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/nbaa72b948373" target="_blank" rel="noopener">【固有値】無料サンプルで解いてみる</a><span class="arrow" aria-hidden="true">→</span><a href="https://note.com/mieru_rikei/n/n4338e5699c90" target="_blank" rel="noopener">【固有値】完全版で演習する（1単元980円）</a>
 </div>
 <p>まずは「固有値・固有ベクトル完全版」から。無料サンプル（1ページ要約＋演習2問）で中身を確認してから購入を判断できます。</p>
 </main>
@@ -221,10 +221,10 @@ const units=[
 {subject:"パソコン",name:"CPUの仕組み",desc:"計算しかしていない頭脳",video:"https://www.youtube.com/shorts/2Qa7C9bOctY"}];
 document.getElementById('units').innerHTML=units.map(u=>{
  const links=[
-  u.video?`<a href="${u.video}" target="_blank" rel="noopener">1分解説を見る</a>`:'',
+  u.video?`<a href="${u.video}" target="_blank" rel="noopener">【${u.name}】1分解説を見る</a>`:'',
   u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
-  u.long?`<a href="${u.long}" target="_blank" rel="noopener">詳しい動画</a>`:'',
-  u.note?`<a href="${u.note}" target="_blank" rel="noopener">無料サンプル</a>`:''
+  u.long?`<a href="${u.long}" target="_blank" rel="noopener">【${u.name}】詳しい動画</a>`:'',
+  u.note?`<a href="${u.note}" target="_blank" rel="noopener">【${u.name}】無料サンプル</a>`:''
  ].join('');
  return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
 }).join('');
