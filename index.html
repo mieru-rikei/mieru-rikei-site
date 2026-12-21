@@ -54,6 +54,9 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 .cropwrap p{text-align:center;color:var(--mut);font-size:14px;margin:0 0 8px}
 #cropcv{width:100%;max-width:560px;display:block;margin:0 auto;background:#0d1b24;border-radius:8px;touch-action:none;cursor:move}
 .cropwrap .btnrow{margin:10px auto 0}
+.math{font-family:Georgia,'Times New Roman',serif;font-style:italic}
+.math .fn{font-style:normal}
+.math sup,.math sub{font-size:.68em;line-height:0}
 
 .topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 20px;min-height:56px;box-shadow:0 2px 8px rgba(16,34,46,.25)}
 .topbar .sitename{font-weight:800;font-size:18px;color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:56px}
@@ -91,6 +94,8 @@ h2,h3{scroll-margin-top:72px}
 <a class="sub" href="#sim-fourier">【フーリエ変換】シミュレーター</a>
 <a class="sub" href="#sim-draw">【フーリエ級数】発展版：好きな絵を描く</a>
 <a class="sub" href="#sim-bernoulli">【ベルヌーイの定理】シミュレーター</a>
+<a class="sub" href="#sim-pendulum">【番外編】二重振り子</a>
+<a class="sub" href="#sim-lissajous">【番外編】リサジュー図形</a>
 <div class="menuhead">外部リンク</div>
 <a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">note教材</a>
 <a href="https://www.youtube.com/@mieru-rikei" target="_blank" rel="noopener">YouTubeチャンネル</a>
@@ -133,7 +138,7 @@ h2,h3{scroll-margin-top:72px}
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
 <h3 id="sim-draw" style="margin:0 0 8px">【フーリエ級数】発展版：好きな絵を、回る円の式で描く</h3>
-<p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部まで式で描けます。目や口などの表情と内側の線は「表情」ボタンで表示できます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
+<p>まずはハート・猫・ロケット・クリスマスツリー・雪だるまのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部まで式で描けます。目や口などの表情と内側の線は「表情」ボタンで表示できます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
 <canvas id="cve" width="560" height="420"></canvas>
 <div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span><span><b style="color:#ffd9e8">●</b> 表情と内側の線</span></div>
 <div class="btnrow">
@@ -142,6 +147,8 @@ h2,h3{scroll-margin-top:72px}
 <button class="btn" type="button" data-preset="heart">ハート</button>
 <button class="btn" type="button" data-preset="cat">猫</button>
 <button class="btn" type="button" data-preset="rocket">ロケット</button>
+<button class="btn" type="button" data-preset="tree">クリスマスツリー</button>
+<button class="btn" type="button" data-preset="snowman">雪だるま</button>
 <button class="btn" id="playbtn" type="button">一時停止</button>
 <button class="btn" id="facebtn" type="button" aria-pressed="false">表情：非表示</button>
 </div>
@@ -190,6 +197,44 @@ h2,h3{scroll-margin-top:72px}
 <a href="https://youtu.be/AuFy6J0L1pU">【ベルヌーイの定理】詳しい動画を見る</a> ／
 <a href="https://note.com/mieru_rikei/n/n13305a41690d">【ベルヌーイの定理】無料教材で解いてみる</a>
 </p>
+</div>
+
+<h2 id="sim-pendulum">【番外編】二重振り子：カオスの軌跡</h2>
+<div class="sim">
+<p>振り子の先にもう1つ振り子を付けると、動きは一気に読めなくなります。最初の角度をほんの少し変えただけで軌跡が大きく変わる「カオス」なので、同じ条件でも少しの違いで毎回違う模様になります。角度を1°だけ動かして、リセットしてみてください。</p>
+<canvas id="cvp" width="560" height="460"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">―</b> 先端の軌跡</span><span><b style="color:#e8a812">●</b> 1つ目のおもり</span><span><b style="color:#e55a8a">●</b> 2つ目のおもり</span></div>
+<div class="sliders">
+<label>1つ目の初期角度 <span id="vp1"></span><input id="p1" type="range" min="-170" max="170" step="1" value="120"></label>
+<label>2つ目の初期角度 <span id="vp2"></span><input id="p2" type="range" min="-170" max="170" step="1" value="-10"></label>
+</div>
+<div class="btnrow">
+<button class="btn primary" id="presetp" type="button">この角度でリセット</button>
+<button class="btn" id="pausep" type="button" aria-pressed="false">一時停止</button>
+<button class="btn" id="nudgep" type="button">1°ずらして比べる</button>
+</div>
+<div class="readout" id="readoutp"></div>
+</div>
+
+<h2 id="sim-lissajous">【番外編】リサジュー図形：2つの波の重ね合わせ</h2>
+<div class="sim">
+<p>横の波と縦の波を同時に動かすと、点はきれいな模様を描きます。周波数の比 <span class="math">a</span> : <span class="math">b</span> と位相差 <span class="math">δ</span> を変えると、模様が次々に変わります。</p>
+<canvas id="cvl" width="560" height="420"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">―</b> 点が描く図形</span><span><b style="color:#ffd35c">●</b> 今の点</span></div>
+<div class="sliders">
+<label>横の周波数 <span class="math">a</span> <span id="vla"></span><input id="la" type="range" min="1" max="9" step="1" value="3"></label>
+<label>縦の周波数 <span class="math">b</span> <span id="vlb"></span><input id="lb" type="range" min="1" max="9" step="1" value="2"></label>
+<label>位相差 <span class="math">δ</span> <span id="vld"></span><input id="ld" type="range" min="0" max="180" step="5" value="90"></label>
+<label>描く速さ <span id="vls"></span><input id="ls" type="range" min="1" max="5" step="1" value="2"></label>
+</div>
+<div class="btnrow">
+<button class="btn" type="button" data-ratio="1,1,90">円 1 : 1</button>
+<button class="btn" type="button" data-ratio="3,2,90">3 : 2</button>
+<button class="btn" type="button" data-ratio="5,4,90">5 : 4</button>
+<button class="btn" id="pausel" type="button" aria-pressed="false">一時停止</button>
+</div>
+<div class="formula" id="formulal" style="text-align:center;font-size:17px"></div>
+<div class="readout" id="readoutl"></div>
 </div>
 
 <h2 id="units-list">単元一覧（科目別）</h2>
@@ -400,6 +445,64 @@ function rocketShape(){
   {pts:splinePoints([[-17,148],[0,190],[17,148],[0,158]],12),closed:true,color:'#e8a812'}
  ];
  return{pts:splinePoints(ctrl),face};
+}
+// クリスマスツリー: 星・段々の枝・幹の一筆輪郭＋飾りとガーランド（内側の線、初期OFF）
+function treeShape(){
+ const ctrl=[[0,-198],[0,-198],[7,-179],[27,-178],[27,-178],[11,-166],[18,-147],
+  [24,-136],[44,-104],[44,-104],[22,-110],[66,-68],[66,-68],[40,-76],[92,-26],
+  [92,-26],[60,-34],[120,20],[120,20],[82,12],[136,74],[136,74],[30,74],
+  [30,74],[26,120],[26,120],[-26,120],[-26,120],[-30,74],[-30,74],[-136,74],
+  [-136,74],[-82,12],[-120,20],[-120,20],[-60,-34],[-92,-26],[-92,-26],[-40,-76],
+  [-66,-68],[-66,-68],[-22,-110],[-44,-104],[-44,-104],[-24,-136],[-18,-147],
+  [-11,-166],[-27,-178],[-27,-178],[-7,-179]];
+ const orn=(x,y,r,color)=>({pts:arcPts(x,y,r,0,2*Math.PI),closed:true,fill:true,color});
+ const face=[
+  // 星の中心
+  orn(0,-168,5,'#ffd35c'),
+  // ガーランド（段ごとにたるむ曲線）
+  {pts:openSplinePoints([[-34,-92],[-16,-80],[0,-88],[16,-80],[34,-92]],10),color:'#ffd35c'},
+  {pts:openSplinePoints([[-58,-48],[-30,-34],[0,-44],[30,-34],[58,-48]],10),color:'#ffd35c'},
+  {pts:openSplinePoints([[-86,-2],[-44,12],[0,2],[44,12],[86,-2]],10),color:'#ffd35c'},
+  {pts:openSplinePoints([[-108,44],[-56,58],[0,48],[56,58],[108,44]],10),color:'#ffd35c'},
+  // 飾りの玉
+  orn(-18,-96,7,'#ff5a6e'),orn(20,-100,7,'#00c2d1'),
+  orn(-38,-58,8,'#ffd35c'),orn(2,-62,8,'#ff5a6e'),orn(40,-56,8,'#7ceaff'),
+  orn(-62,-14,9,'#00c2d1'),orn(-20,-18,9,'#ffd35c'),orn(24,-14,9,'#ff5a6e'),orn(64,-18,9,'#ffd35c'),
+  orn(-84,32,10,'#ff5a6e'),orn(-42,28,10,'#7ceaff'),orn(0,34,10,'#ffd35c'),
+  orn(44,28,10,'#00c2d1'),orn(86,32,10,'#ff5a6e'),
+  // 幹の線
+  {pts:[[-10,78],[-10,116]]},{pts:[[10,78],[10,116]]}
+ ];
+ return{pts:splinePoints(ctrl,10),face};
+}
+// 雪だるま: シルクハット・頭・胴体・枝の腕の一筆輪郭＋顔とマフラー（内側の線、初期OFF）
+function snowmanShape(){
+ const ctrl=[[-46,-188],[-46,-188],[46,-188],[46,-188],[46,-146],[84,-140],[84,-140],
+  [84,-126],[84,-126],[58,-122],[68,-96],[64,-60],[46,-36],[70,-10],[84,-2],
+  [140,-44],[140,-44],[90,22],[98,62],[84,116],[43,148],[0,157],[-43,148],
+  [-84,116],[-98,62],[-90,22],[-140,-44],[-140,-44],[-84,-2],[-70,-10],[-46,-36],
+  [-64,-60],[-68,-96],[-58,-122],[-84,-126],[-84,-126],[-84,-140],[-84,-140],[-46,-146]];
+ const dot=(x,y,r,color)=>({pts:arcPts(x,y,r,0,2*Math.PI),closed:true,fill:true,color});
+ const face=[
+  // 帽子の帯
+  {pts:[[-46,-158],[46,-158]],color:'#ff5a6e'},
+  // 目・鼻（にんじん）・口・ほっぺ
+  dot(-22,-94,5,'#e8f6fb'),dot(22,-94,5,'#e8f6fb'),
+  {pts:[[-5,-84],[38,-75],[-5,-66]],closed:true,fill:true,color:'#ff9a3d'},
+  {pts:arcPts(0,-76,27,Math.PI*0.18,Math.PI*0.82)},
+  dot(-43,-70,8,'#ff9dbd'),dot(43,-70,8,'#ff9dbd'),
+  // マフラー（首の帯と垂れ）
+  {pts:openSplinePoints([[-48,-34],[-16,-24],[16,-24],[48,-34]],10),color:'#ff5a6e'},
+  {pts:openSplinePoints([[-48,-18],[-16,-8],[16,-8],[48,-18]],10),color:'#ff5a6e'},
+  {pts:[[24,-12],[24,52],[48,52],[44,-14]],closed:true,color:'#ff5a6e'},
+  {pts:[[27,38],[46,38]],color:'#ff5a6e'},{pts:[[26,46],[47,46]],color:'#ff5a6e'},
+  // ボタン
+  dot(-14,24,6,'#7ceaff'),dot(-14,62,6,'#7ceaff'),dot(-14,100,6,'#7ceaff'),
+  // 枝の腕の指
+  {pts:[[120,-30],[132,-54]]},{pts:[[108,-22],[108,-48]]},
+  {pts:[[-120,-30],[-132,-54]]},{pts:[[-108,-22],[-108,-48]]}
+ ];
+ return{pts:splinePoints(ctrl,12),face};
 }
 // 輪郭の点列を等間隔に並べ直し、中心と大きさをそろえる
 function normalizePoints(pts){
@@ -1222,7 +1325,11 @@ const presets={
  cat:{label:'猫',make:catShape,
   msg:'お座り猫の全身の輪郭を描いています。円の数を増やすと耳や尻尾の形まで近づきます。'},
  rocket:{label:'ロケット',make:rocketShape,
-  msg:'ロケットの輪郭を描いています。円の数を増やすと尾翼の形まで近づきます。'}
+  msg:'ロケットの輪郭を描いています。円の数を増やすと尾翼の形まで近づきます。'},
+ tree:{label:'クリスマスツリー',make:treeShape,
+  msg:'クリスマスツリーの輪郭を描いています。「表情」ボタンで飾りとガーランドも出ます。'},
+ snowman:{label:'雪だるま',make:snowmanShape,
+  msg:'雪だるまの輪郭を描いています。「表情」ボタンで顔とマフラーも出ます。'}
 };
 document.querySelectorAll('[data-preset]').forEach(btn=>{
  btn.addEventListener('click',()=>{
@@ -1361,6 +1468,159 @@ burger.addEventListener('click',function(){setOpen(!document.body.classList.cont
 scrim.addEventListener('click',function(){setOpen(false);});
 drawer.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){setOpen(false);});});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
+})();
+</script>
+<script>
+// ===== 番外編：二重振り子 =====
+(function(){
+var cv=document.getElementById('cvp');if(!cv)return;
+var ctx=cv.getContext('2d');
+var s1=document.getElementById('p1'),s2=document.getElementById('p2');
+var paused=false,twin=false,state=null,twinState=null,trail=[],twinTrail=[];
+var L1=1,L2=1,M1=1,M2=1,G=9.8;
+function deriv(s){
+ var th1=s[0],th2=s[1],w1=s[2],w2=s[3],d=th1-th2;
+ var den=2*M1+M2-M2*Math.cos(2*d);
+ var a1=(-G*(2*M1+M2)*Math.sin(th1)-M2*G*Math.sin(th1-2*th2)-2*Math.sin(d)*M2*(w2*w2*L2+w1*w1*L1*Math.cos(d)))/(L1*den);
+ var a2=(2*Math.sin(d)*(w1*w1*L1*(M1+M2)+G*(M1+M2)*Math.cos(th1)+w2*w2*L2*M2*Math.cos(d)))/(L2*den);
+ return [w1,w2,a1,a2];
+}
+function step(s,dt){
+ var k1=deriv(s),s2v=s.map(function(v,i){return v+k1[i]*dt/2;});
+ var k2=deriv(s2v),s3=s.map(function(v,i){return v+k2[i]*dt/2;});
+ var k3=deriv(s3),s4=s.map(function(v,i){return v+k3[i]*dt;});
+ var k4=deriv(s4);
+ return s.map(function(v,i){return v+dt*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6;});
+}
+function pos(s){
+ var ox=280,oy=150,sc=128;
+ var x1=ox+sc*L1*Math.sin(s[0]),y1=oy+sc*L1*Math.cos(s[0]);
+ var x2=x1+sc*L2*Math.sin(s[1]),y2=y1+sc*L2*Math.cos(s[1]);
+ return [ox,oy,x1,y1,x2,y2];
+}
+function labels(){
+ document.getElementById('vp1').textContent=s1.value+'°';
+ document.getElementById('vp2').textContent=s2.value+'°';
+}
+function reset(){
+ labels();
+ var a1=parseFloat(s1.value)*Math.PI/180,a2=parseFloat(s2.value)*Math.PI/180;
+ state=[a1,a2,0,0];trail=[];
+ twinState=twin?[a1+Math.PI/180,a2,0,0]:null;twinTrail=[];
+ document.getElementById('readoutp').innerHTML=twin
+  ?'金色は、1つ目の角度を<b>たった1°</b>ずらした振り子の軌跡です。最初は重なっていても、途中から大きく離れていきます。'
+  :'角度を変えたら「この角度でリセット」を押してください。1°の違いでも軌跡は大きく変わります。';
+ draw();
+}
+function drawTrail(tr,color,width){
+ if(tr.length<2)return;
+ ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';
+ for(var i=1;i<tr.length;i++){
+  ctx.strokeStyle=color.replace('A',(0.08+0.85*i/tr.length).toFixed(2));
+  ctx.beginPath();ctx.moveTo(tr[i-1][0],tr[i-1][1]);ctx.lineTo(tr[i][0],tr[i][1]);ctx.stroke();
+ }
+}
+function drawPendulum(s,ghost){
+ var p=pos(s);
+ ctx.strokeStyle=ghost?'rgba(232,168,18,.55)':'rgba(255,255,255,.85)';
+ ctx.lineWidth=ghost?2:3;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.lineTo(p[4],p[5]);ctx.stroke();
+ ctx.fillStyle=ghost?'rgba(232,168,18,.7)':'#e8a812';
+ ctx.beginPath();ctx.arc(p[2],p[3],ghost?8:11,0,7);ctx.fill();
+ ctx.fillStyle=ghost?'rgba(255,211,92,.8)':'#e55a8a';
+ ctx.beginPath();ctx.arc(p[4],p[5],ghost?9:13,0,7);ctx.fill();
+}
+function draw(){
+ ctx.fillStyle='#0d1b24';ctx.fillRect(0,0,560,460);
+ ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;
+ for(var gx=40;gx<560;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,460);ctx.stroke();}
+ for(var gy=40;gy<460;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(560,gy);ctx.stroke();}
+ if(twinState)drawTrail(twinTrail,'rgba(232,168,18,A)',2);
+ drawTrail(trail,'rgba(0,194,209,A)',2.5);
+ if(twinState)drawPendulum(twinState,true);
+ drawPendulum(state,false);
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(280,150,5,0,7);ctx.fill();
+}
+function tick(){
+ if(!paused&&state){
+  for(var i=0;i<3;i++){
+   state=step(state,0.008);
+   if(twinState)twinState=step(twinState,0.008);
+  }
+  var p=pos(state);trail.push([p[4],p[5]]);if(trail.length>1100)trail.shift();
+  if(twinState){var q=pos(twinState);twinTrail.push([q[4],q[5]]);if(twinTrail.length>1100)twinTrail.shift();}
+  draw();
+ }
+ requestAnimationFrame(tick);
+}
+s1.addEventListener('input',labels);s2.addEventListener('input',labels);
+document.getElementById('presetp').addEventListener('click',reset);
+var pb=document.getElementById('pausep');
+pb.addEventListener('click',function(){paused=!paused;pb.textContent=paused?'再開':'一時停止';pb.setAttribute('aria-pressed',paused?'true':'false');});
+var nb=document.getElementById('nudgep');
+nb.addEventListener('click',function(){twin=!twin;nb.textContent=twin?'比較をやめる':'1°ずらして比べる';reset();});
+reset();requestAnimationFrame(tick);
+})();
+// ===== 番外編：リサジュー図形 =====
+(function(){
+var cv=document.getElementById('cvl');if(!cv)return;
+var ctx=cv.getContext('2d');
+var sa=document.getElementById('la'),sb=document.getElementById('lb'),sd=document.getElementById('ld'),ss=document.getElementById('ls');
+var paused=false,t=0;
+function gcd(a,b){return b?gcd(b,a%b):a;}
+function deltaText(deg){
+ if(deg===0)return '0';
+ var g=gcd(deg,180),num=deg/g,den=180/g;
+ if(den===1)return num===1?'π':num+'π';
+ return (num===1?'π':num+'π')+'/'+den;
+}
+function labels(){
+ var a=+sa.value,b=+sb.value,d=+sd.value;
+ document.getElementById('vla').textContent='= '+a;
+ document.getElementById('vlb').textContent='= '+b;
+ document.getElementById('vld').textContent='= '+d+'°';
+ document.getElementById('vls').textContent='= '+ss.value+'倍';
+ document.getElementById('formulal').innerHTML=
+  '<span class="math">x</span> = <span class="math"><span class="fn">sin</span>('+(a===1?'':a)+'<span class="math">t</span>'+(d===0?'':' + '+deltaText(d))+')　'+
+  '<span class="math">y</span> = <span class="math"><span class="fn">sin</span>('+(b===1?'':b)+'<span class="math">t</span>)</span>';
+ var g=gcd(a,b);
+ document.getElementById('readoutl').innerHTML='周波数の比は <b>'+(a/g)+' : '+(b/g)+'</b>。'+
+  (a===b&&d===90?'位相差が90°なので、きれいな円になります。':'比が簡単な整数ほど、閉じた模様になります。');
+}
+function point(a,b,delta,tt){
+ return [280+225*Math.sin(a*tt+delta),210-165*Math.sin(b*tt)];
+}
+function draw(){
+ var a=+sa.value,b=+sb.value,delta=+sd.value*Math.PI/180;
+ ctx.fillStyle='#0d1b24';ctx.fillRect(0,0,560,420);
+ ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(280,20);ctx.lineTo(280,400);ctx.moveTo(35,210);ctx.lineTo(525,210);ctx.stroke();
+ var period=2*Math.PI/gcd(a,b),N=720,i,p;
+ ctx.strokeStyle='rgba(0,194,209,.22)';ctx.lineWidth=2;ctx.beginPath();
+ for(i=0;i<=N;i++){p=point(a,b,delta,period*i/N);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}
+ ctx.stroke();
+ var prog=(t%period)/period,steps=Math.max(2,Math.floor(N*prog));
+ ctx.strokeStyle='#00c2d1';ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+ for(i=0;i<=steps;i++){p=point(a,b,delta,period*i/N);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}
+ ctx.stroke();
+ p=point(a,b,delta,t%period);
+ ctx.fillStyle='#ffd35c';ctx.beginPath();ctx.arc(p[0],p[1],8,0,7);ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+}
+function tick(){
+ if(!paused)t+=0.006*(+ss.value);
+ draw();requestAnimationFrame(tick);
+}
+[sa,sb,sd,ss].forEach(function(el){el.addEventListener('input',function(){labels();t=0;});});
+document.querySelectorAll('[data-ratio]').forEach(function(btn){
+ btn.addEventListener('click',function(){
+  var r=btn.getAttribute('data-ratio').split(',');
+  sa.value=r[0];sb.value=r[1];sd.value=r[2];labels();t=0;
+ });
+});
+var pb=document.getElementById('pausel');
+pb.addEventListener('click',function(){paused=!paused;pb.textContent=paused?'再開':'一時停止';pb.setAttribute('aria-pressed',paused?'true':'false');});
+labels();requestAnimationFrame(tick);
 })();
 </script>
 </body>
