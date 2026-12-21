@@ -707,6 +707,42 @@ function evaluateMask(mask,SS,bd,light){
  else if(pick.touch===1)penalty+=0.3;
  return{comp:pick.comp,penalty,fill,areaRatio,touch:pick.touch};
 }
+// 明るさの勾配（エッジ）で背景をせき止める候補。
+// 暗い背景に黒髪のように、背景色との差が小さい部分でも、境目には色の段差がある。
+// 画像の縁から「隣との色の差が小さい所」だけをたどって背景を塗り、
+// 段差（エッジ）を越えられなかった内側を本体とする
+function edgeBarrierMap(data,S,rect,barrier){
+ const {x0,y0,w,h}=rect;
+ const bgSeen=new Uint8Array(S*S),stack=new Int32Array(S*S);
+ let sp=0;
+ const seed=j=>{if(!bgSeen[j]){bgSeen[j]=1;stack[sp++]=j;}};
+ for(let x=x0;x<x0+w;x++){seed(y0*S+x);seed((y0+h-1)*S+x);}
+ for(let y=y0;y<y0+h;y++){seed(y*S+x0);seed(y*S+x0+w-1);}
+ const limit=barrier*barrier;
+ while(sp>0){
+  const j=stack[--sp],x=j%S,y=(j/S)|0,i=j*4;
+  const tryGo=nj=>{
+   if(bgSeen[nj])return;
+   const ni=nj*4;
+   // 透明な所は背景として通れる（透明の余白から画像の背景へ入れるように）
+   if(data[i+3]>40&&data[ni+3]>40){
+    const dr=data[i]-data[ni],dg=data[i+1]-data[ni+1],db=data[i+2]-data[ni+2];
+    if(dr*dr+dg*dg+db*db>limit)return; // エッジを越えない
+   }
+   bgSeen[nj]=1;stack[sp++]=nj;
+  };
+  if(x>x0)tryGo(j-1);
+  if(x<x0+w-1)tryGo(j+1);
+  if(y>y0)tryGo(j-S);
+  if(y<y0+h-1)tryGo(j+S);
+ }
+ const m=new Float32Array(S*S);
+ for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){
+  const j=y*S+x;
+  if(!bgSeen[j]&&data[j*4+3]>40)m[j]=255;
+ }
+ return m;
+}
 function buildScoreMaps(data,S,rect,bgCandidates,transpRatio,bgLum,otsu){
  const {x0,y0,w,h}=rect;
  const scoreMaps=[];
@@ -736,6 +772,9 @@ function buildScoreMaps(data,S,rect,bgCandidates,transpRatio,bgLum,otsu){
   }
   scoreMaps.push({map:m,thresholds:[8,30]});
  }
+ // エッジ候補（暗い背景に黒髪など、色の差だけでは消える部分を残す）
+ for(const barrier of [8,12,18,28])
+  scoreMaps.push({map:edgeBarrierMap(data,S,rect,barrier),thresholds:[128]});
  return scoreMaps;
 }
 function histAndTransp(data,S,rect){
@@ -906,11 +945,17 @@ function outlineFromPixels(data,S,rect){
    (inSet[j]?inVals:outVals).push(chosen.map[j]);
   }
   if(inVals.length>50&&outVals.length>50){
-   const mid=(median(inVals)+median(outVals))/2;
-   if(median(inVals)-median(outVals)>=20){
+   // 本体側は中央値でなく下位10%を見る。明るい服が大半でも、
+   // 背景に近い黒髪のような部分がしきい値で消えないようにするため
+   const sorted=[...inVals].sort((p,q)=>p-q);
+   const inLow=sorted[Math.floor(sorted.length*0.1)];
+   const mid=(inLow+median(outVals))/2;
+   if(inLow-median(outVals)>=20){
     const thr2=Math.min(Math.max(mid,chosen.thr*0.5),chosen.thr*2);
     const ev2=evaluate(maskAt(thr2),S,rect);
-    if(ev2&&ev2.penalty<=finalEv.penalty+0.5)finalEv=ev2;
+    // 面積が大きく減る調整（髪などが消える）は採用しない
+    if(ev2&&ev2.penalty<=finalEv.penalty+0.2&&
+       ev2.areaRatio>=finalEv.areaRatio*0.92)finalEv=ev2;
    }
   }
  }
