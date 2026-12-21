@@ -86,17 +86,19 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
 <h3 style="margin:0 0 8px">発展版：好きな絵を、回る円の式で描く</h3>
-<p>好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。背景が白か透明で、形がはっきりした画像が向いています。</p>
+<p>まずはハート・猫・ロケットのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。背景が白か透明で、形がはっきりした画像が向いています。</p>
 <canvas id="cve" width="560" height="420"></canvas>
 <div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span></div>
 <div class="btnrow">
 <label class="btn primary" for="imgfile">画像を選ぶ</label>
 <input id="imgfile" type="file" accept="image/*" hidden>
-<button class="btn" id="samplebtn" type="button">ハートで試す</button>
+<button class="btn" type="button" data-preset="heart">ハート</button>
+<button class="btn" type="button" data-preset="cat">猫</button>
+<button class="btn" type="button" data-preset="rocket">ロケット</button>
 <button class="btn" id="playbtn" type="button">一時停止</button>
 </div>
 <div class="sliders">
-<label>回転する円の数 <span id="vk"></span><input id="kn" type="range" min="1" max="80" step="1" value="24"></label>
+<label>回転する円の数 <span id="vk"></span><input id="kn" type="range" min="1" max="120" step="1" value="24"></label>
 <label>描く速さ <span id="vsp"></span><input id="sp" type="range" min="1" max="5" step="1" value="2"></label>
 </div>
 <div class="formula" id="formulae"></div>
@@ -243,15 +245,70 @@ function drawFourier(){
 ['n','f'].forEach(i=>document.getElementById(i).addEventListener('input',drawFourier));
 drawFourier();
 
-// 発展版: 画像の輪郭を回転する円の重ね合わせ（フーリエ級数）で描く。処理はすべて端末内
+// 発展版: 絵の輪郭を回転する円の重ね合わせ（フーリエ級数）で描く。処理はすべて端末内
 const cve=document.getElementById('cve'),ectx=cve.getContext('2d');
-let epi={coeffs:[],outline:[],t:0,playing:true,label:'ハート'};
+let epi={coeffs:[],outline:[],face:[],t:0,playing:true,label:'ハート',pathKey:'',pathPts:[]};
 function heartPoints(){
  const pts=[];
  for(let i=0;i<512;i++){const t=i/512*2*Math.PI;
   pts.push([16*Math.pow(Math.sin(t),3),
    -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]);}
  return pts;
+}
+// 制御点を滑らかな閉曲線にする（角にしたい点は重ねて渡す）
+function splinePoints(ctrl,per){
+ per=per||20;const pts=[],n=ctrl.length;
+ for(let i=0;i<n;i++){
+  const p0=ctrl[(i-1+n)%n],p1=ctrl[i],p2=ctrl[(i+1)%n],p3=ctrl[(i+2)%n];
+  for(let j=0;j<per;j++){
+   const t=j/per,t2=t*t,t3=t2*t;
+   pts.push([0,1].map(a=>0.5*((2*p1[a])+(-p0[a]+p2[a])*t+
+    (2*p0[a]-5*p1[a]+4*p2[a]-p3[a])*t2+(-p0[a]+3*p1[a]-3*p2[a]+p3[a])*t3)));
+  }
+ }
+ return pts;
+}
+function arcPts(cx,cy,r,a0,a1){
+ const pts=[];for(let i=0;i<=24;i++){const a=a0+(a1-a0)*i/24;
+  pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return pts;
+}
+// 猫: 三角耳・丸い頬・正面座りの輪郭＋顔パーツ
+function catShape(){
+ const ctrl=[[0,-104],[36,-108],[56,-112],[72,-146],[72,-146],[84,-118],[98,-94],
+  [105,-44],[97,4],[79,36],[93,84],[89,126],[56,144],[29,137],[0,144],[-29,137],
+  [-56,144],[-89,126],[-93,84],[-79,36],[-97,4],[-105,-44],[-98,-94],[-84,-118],
+  [-72,-146],[-72,-146],[-56,-112],[-36,-108]];
+ const mir=pts=>pts.map(p=>[-p[0],p[1]]);
+ const face=[
+  {pts:[[57,-116],[69,-133],[79,-103]],closed:true},
+  {pts:mir([[57,-116],[69,-133],[79,-103]]),closed:true},
+  {pts:arcPts(43,-36,16,Math.PI,2*Math.PI)},
+  {pts:arcPts(-43,-36,16,Math.PI,2*Math.PI)},
+  {pts:[[-6,-17],[6,-17],[0,-9]],closed:true},
+  {pts:arcPts(8,-8,8,0,Math.PI)},
+  {pts:arcPts(-8,-8,8,0,Math.PI)},
+  {pts:[[56,-16],[96,-24]]},{pts:mir([[56,-16],[96,-24]])},
+  {pts:[[57,-4],[98,2]]},{pts:mir([[57,-4],[98,2]])},
+  {pts:arcPts(72,-12,11,0,2*Math.PI),closed:true,color:'#e55a8a'},
+  {pts:arcPts(-72,-12,11,0,2*Math.PI),closed:true,color:'#e55a8a'},
+  {pts:[[29,82],[29,136]]},{pts:mir([[29,82],[29,136]])},
+  {pts:splinePoints([[86,118],[122,128],[136,98],[122,66],[104,58]],10)}
+ ];
+ return{pts:splinePoints(ctrl),face};
+}
+// ロケット: 先のとがった体・尾翼の輪郭＋窓と炎
+function rocketShape(){
+ const ctrl=[[0,-152],[0,-152],[30,-106],[45,-40],[45,52],[88,126],[88,126],[86,140],
+  [42,108],[38,128],[18,128],[18,144],[-18,144],[-18,128],[-38,128],[-42,108],
+  [-86,140],[-88,126],[-88,126],[-45,52],[-45,-40],[-30,-106]];
+ const face=[
+  {pts:arcPts(0,-48,21,0,2*Math.PI),closed:true,color:'#00c2d1'},
+  {pts:arcPts(0,-48,12,0,2*Math.PI),closed:true,color:'#00c2d1'},
+  {pts:arcPts(0,18,45,Math.PI*0.15,Math.PI*0.85)},
+  {pts:[[45,52],[42,108]]},{pts:[[-45,52],[-42,108]]},
+  {pts:splinePoints([[-17,148],[0,190],[17,148],[0,158]],12),closed:true,color:'#e8a812'}
+ ];
+ return{pts:splinePoints(ctrl),face};
 }
 // 輪郭の点列を等間隔に並べ直し、中心と大きさをそろえる
 function normalizePoints(pts){
@@ -270,12 +327,12 @@ function normalizePoints(pts){
  let cx=0,cy=0;out.forEach(p=>{cx+=p[0];cy+=p[1];});cx/=N;cy/=N;
  let maxR=0;out.forEach(p=>{maxR=Math.max(maxR,Math.hypot(p[0]-cx,p[1]-cy));});
  const s=maxR>0?150/maxR:1;
- return out.map(p=>[(p[0]-cx)*s,(p[1]-cy)*s]);
+ return{pts:out.map(p=>[(p[0]-cx)*s,(p[1]-cy)*s]),cx,cy,s};
 }
 // 点列を「回転する円」の部品（係数）に分解する
 function decompose(pts){
  const N=pts.length,coeffs=[];
- for(let k=-100;k<=100;k++){
+ for(let k=-160;k<=160;k++){
   let re=0,im=0;
   for(let n=0;n<N;n++){
    const ang=-2*Math.PI*k*n/N,cos=Math.cos(ang),sin=Math.sin(ang);
@@ -288,10 +345,13 @@ function decompose(pts){
  coeffs.sort((a,b)=>b.amp-a.amp);
  return coeffs;
 }
-function setShape(pts,label){
- epi.outline=normalizePoints(pts);
+function setShape(pts,label,face){
+ const norm=normalizePoints(pts);
+ epi.outline=norm.pts;
+ epi.face=(face||[]).map(f=>({closed:f.closed,color:f.color,
+  pts:f.pts.map(p=>[(p[0]-norm.cx)*norm.s,(p[1]-norm.cy)*norm.s])}));
  epi.coeffs=decompose(epi.outline);
- epi.t=0;epi.label=label;
+ epi.t=0;epi.label=label;epi.pathKey='';
  updateFormula();
 }
 function fmtC(c){
@@ -308,42 +368,67 @@ function updateFormula(){
   `<b>${epi.label}の式</b>（円${kn}個分）<br>z(θ) = ${top} + …（残り${Math.max(0,kn-4)}項）`+
   `<br>θは0から2πまで進む角度、iは虚数単位です。各項が「半径＝係数の大きさの円を、k回転させる」部品になっています。`;
 }
+// 描く線は円の数に合わせて細かく計算し、キャッシュして滑らかに描く
+function buildPath(kn){
+ const key=epi.label+'/'+kn;
+ if(epi.pathKey===key)return epi.pathPts;
+ const used=epi.coeffs.slice(0,kn);
+ const M=Math.min(1600,Math.max(720,kn*12));
+ const pts=[];
+ for(let i=0;i<=M;i++){
+  const t=i/M;let x=0,y=0;
+  used.forEach(c=>{const a=2*Math.PI*c.k*t+c.phase;
+   x+=c.amp*Math.cos(a);y+=c.amp*Math.sin(a);});
+  pts.push([x,y]);
+ }
+ epi.pathKey=key;epi.pathPts=pts;
+ return pts;
+}
 function drawEpicycle(){
  const kn=parseInt(document.getElementById('kn').value,10);
  const sp=parseInt(document.getElementById('sp').value,10);
  document.getElementById('vsp').textContent='= '+sp+'倍';
  const W=cve.width,H=cve.height,ox=W/2,oy=H/2;
  ectx.clearRect(0,0,W,H);
+ ectx.lineJoin='round';ectx.lineCap='round';
  // 元の輪郭（破線）
  ectx.strokeStyle='rgba(160,185,200,.55)';ectx.lineWidth=1.5;ectx.setLineDash([5,5]);
  ectx.beginPath();
  epi.outline.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
  ectx.closePath();ectx.stroke();ectx.setLineDash([]);
- const used=epi.coeffs.slice(0,kn);
- const pointAt=t=>{
-  let x=0,y=0;
-  used.forEach(c=>{const a=2*Math.PI*c.k*t+c.phase;
-   x+=c.amp*Math.cos(a);y+=c.amp*Math.sin(a);});
-  return[x,y];
- };
+ // 顔パーツなど内側の線（描き進むにつれて浮かび上がる）
+ const faceAlpha=Math.min(1,0.12+epi.t*1.3);
+ epi.face.forEach(f=>{
+  ectx.globalAlpha=faceAlpha;
+  ectx.strokeStyle=f.color||'#ffd9e8';ectx.lineWidth=2.6;
+  ectx.beginPath();
+  f.pts.forEach((p,i)=>i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]));
+  if(f.closed)ectx.closePath();
+  ectx.stroke();
+ });
+ ectx.globalAlpha=1;
  // 描き終えた部分の線
+ const path=buildPath(kn);
+ const upto=Math.max(1,Math.floor(epi.t*(path.length-1)));
  ectx.strokeStyle='#00c2d1';ectx.lineWidth=3.5;ectx.beginPath();
- const steps=Math.max(2,Math.floor(epi.t*360));
- for(let i=0;i<=steps;i++){
-  const p=pointAt(epi.t*i/steps);
+ for(let i=0;i<=upto;i++){
+  const p=path[i];
   i===0?ectx.moveTo(ox+p[0],oy+p[1]):ectx.lineTo(ox+p[0],oy+p[1]);
  }
  ectx.stroke();
- // 回転する円と腕
- let x=ox,y=oy;
+ // 回転する円と腕（小さい円は描かずに先だけ進める）
+ const used=epi.coeffs.slice(0,kn);
+ let x=ox,y=oy,drawn=0;
  used.forEach(c=>{
-  if(c.amp<0.6)return;
   const a=2*Math.PI*c.k*epi.t+c.phase;
   const nx=x+c.amp*Math.cos(a),ny=y+c.amp*Math.sin(a);
-  ectx.strokeStyle='rgba(232,168,18,.5)';ectx.lineWidth=1.2;
-  ectx.beginPath();ectx.arc(x,y,c.amp,0,2*Math.PI);ectx.stroke();
-  ectx.strokeStyle='rgba(240,200,90,.85)';ectx.lineWidth=1.6;
-  ectx.beginPath();ectx.moveTo(x,y);ectx.lineTo(nx,ny);ectx.stroke();
+  if(c.amp>=1.2&&drawn<44){
+   drawn++;
+   ectx.strokeStyle='rgba(232,168,18,.5)';ectx.lineWidth=1.2;
+   ectx.beginPath();ectx.arc(x,y,c.amp,0,2*Math.PI);ectx.stroke();
+   ectx.strokeStyle='rgba(240,200,90,.85)';ectx.lineWidth=1.6;
+   ectx.beginPath();ectx.moveTo(x,y);ectx.lineTo(nx,ny);ectx.stroke();
+  }
   x=nx;y=ny;
  });
  ectx.fillStyle='#fff';ectx.beginPath();ectx.arc(x,y,4.5,0,2*Math.PI);ectx.fill();
@@ -353,9 +438,9 @@ function drawEpicycle(){
  }
  requestAnimationFrame(drawEpicycle);
 }
-// 画像から輪郭を取り出す（背景との色の差で形を判定し、一番大きな塊の縁をたどる）
+// 画像から輪郭を取り出す（背景との色の差をぼかしてから縁をたどり、滑らかにする）
 function outlineFromImage(img){
- const S=180,c=document.createElement('canvas');c.width=S;c.height=S;
+ const S=320,c=document.createElement('canvas');c.width=S;c.height=S;
  const g=c.getContext('2d');
  const scale=Math.min(S/img.width,S/img.height);
  const w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
@@ -366,12 +451,33 @@ function outlineFromImage(img){
  let bg=[0,0,0,0];
  [[2,2],[S-3,2],[2,S-3],[S-3,S-3]].forEach(([x,y])=>{
   const p=px(x,y);for(let i=0;i<4;i++)bg[i]+=p[i]/4;});
- const mask=new Uint8Array(S*S);
+ // 「背景らしくなさ」の点数を付け、ぼかしてギザギザを消す
+ let score=new Float32Array(S*S);
  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
   const p=px(x,y);
-  const diff=Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]);
-  mask[y*S+x]=(p[3]>40&&(bg[3]<40||diff>42))?1:0;
+  score[y*S+x]=p[3]<=40?0:(bg[3]<40?p[3]:
+   Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]));
  }
+ const blur=src=>{
+  const tmp=new Float32Array(S*S),out=new Float32Array(S*S),R=2;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+   let sum=0,cnt=0;
+   for(let d=-R;d<=R;d++){const nx=x+d;
+    if(nx>=0&&nx<S){sum+=src[y*S+nx];cnt++;}}
+   tmp[y*S+x]=sum/cnt;
+  }
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+   let sum=0,cnt=0;
+   for(let d=-R;d<=R;d++){const ny=y+d;
+    if(ny>=0&&ny<S){sum+=tmp[ny*S+x];cnt++;}}
+   out[y*S+x]=sum/cnt;
+  }
+  return out;
+ };
+ score=blur(blur(score));
+ const thr=bg[3]<40?70:40;
+ const mask=new Uint8Array(S*S);
+ for(let i=0;i<S*S;i++)mask[i]=score[i]>thr?1:0;
  // 一番大きな塊だけを残す
  const seen=new Uint8Array(S*S);let best=[];
  for(let i=0;i<S*S;i++){
@@ -389,24 +495,58 @@ function outlineFromImage(img){
   }
   if(comp.length>best.length)best=comp;
  }
- if(best.length<60)return null;
+ if(best.length<200)return null;
  const inBest=new Uint8Array(S*S);best.forEach(j=>inBest[j]=1);
+ // 内側の穴（目などの白い部分）は輪郭に影響しないよう埋める
+ const outside=new Uint8Array(S*S),stack=[];
+ for(let x=0;x<S;x++){stack.push(x,(S-1)*S+x);}
+ for(let y=0;y<S;y++){stack.push(y*S,y*S+S-1);}
+ while(stack.length){
+  const j=stack.pop();
+  if(outside[j]||inBest[j])continue;
+  outside[j]=1;
+  const x=j%S,y=(j/S)|0;
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+   const nx=x+dx,ny=y+dy;
+   if(nx>=0&&ny>=0&&nx<S&&ny<S)stack.push(ny*S+nx);
+  });
+ }
+ for(let i=0;i<S*S;i++)if(!outside[i])inBest[i]=1;
  // 縁をたどる（ムーア近傍追跡）
- let start=best[0];
- best.forEach(j=>{if(j<start)start=j;});
+ let start=0;
+ for(let i=0;i<S*S;i++)if(inBest[i]){start=i;break;}
  const dirs=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
- const pts=[];let cur=start,back=4;
+ let pts=[];let cur=start,back=4;
  for(let guard=0;guard<S*S*4;guard++){
   pts.push([cur%S,(cur/S)|0]);
   const cx=cur%S,cy=(cur/S)|0;let found=-1;
-  for(let s=1;s<=8;s++){
-   const d=(back+s)%8,nx=cx+dirs[d][0],ny=cy+dirs[d][1];
+  for(let s2=1;s2<=8;s2++){
+   const d=(back+s2)%8,nx=cx+dirs[d][0],ny=cy+dirs[d][1];
    if(nx>=0&&ny>=0&&nx<S&&ny<S&&inBest[ny*S+nx]){found=d;cur=ny*S+nx;break;}
   }
   if(found<0||cur===start)break;
   back=(found+4)%8;
  }
- return pts.length>=40?pts:null;
+ if(pts.length<60)return null;
+ // 角を丸める平滑化（2回）＋移動平均で滑らかな輪郭にする
+ for(let iter=0;iter<2;iter++){
+  const out=[];
+  for(let i=0;i<pts.length;i++){
+   const a=pts[i],b=pts[(i+1)%pts.length];
+   out.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25]);
+   out.push([a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);
+  }
+  pts=out;
+ }
+ const W2=4,smoothed=[];
+ for(let i=0;i<pts.length;i++){
+  let sx=0,sy=0;
+  for(let d=-W2;d<=W2;d++){
+   const p=pts[(i+d+pts.length)%pts.length];sx+=p[0];sy+=p[1];
+  }
+  smoothed.push([sx/(2*W2+1),sy/(2*W2+1)]);
+ }
+ return smoothed;
 }
 document.getElementById('imgfile').addEventListener('change',e=>{
  const file=e.target.files[0];if(!file)return;
@@ -427,9 +567,21 @@ document.getElementById('imgfile').addEventListener('change',e=>{
   document.getElementById('readoute').textContent='画像を読み込めませんでした。別の画像で試してみてください。';};
  img.src=url;
 });
-document.getElementById('samplebtn').addEventListener('click',()=>{
- setShape(heartPoints(),'ハート');
- document.getElementById('readoute').textContent='ハートの輪郭を描いています。好きな画像も選べます。';
+const presets={
+ heart:{label:'ハート',make:()=>({pts:heartPoints(),face:[]}),
+  msg:'ハートの輪郭を描いています。猫やロケット、好きな画像も選べます。'},
+ cat:{label:'猫',make:catShape,
+  msg:'猫の輪郭を描いています。円の数を増やすと耳の形まで近づきます。'},
+ rocket:{label:'ロケット',make:rocketShape,
+  msg:'ロケットの輪郭を描いています。円の数を増やすと尾翼の形まで近づきます。'}
+};
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  const pr=presets[btn.dataset.preset];if(!pr)return;
+  const shape=pr.make();
+  setShape(shape.pts,pr.label,shape.face);
+  document.getElementById('readoute').textContent=pr.msg;
+ });
 });
 document.getElementById('playbtn').addEventListener('click',e=>{
  epi.playing=!epi.playing;
@@ -437,7 +589,7 @@ document.getElementById('playbtn').addEventListener('click',e=>{
 });
 document.getElementById('kn').addEventListener('input',updateFormula);
 setShape(heartPoints(),'ハート');
-document.getElementById('readoute').textContent='ハートの輪郭を描いています。好きな画像も選べます。';
+document.getElementById('readoute').textContent=presets.heart.msg;
 drawEpicycle();
 
 // ベルヌーイの定理: 細い所ほど速く、圧力は低い。p + (1/2)ρv² は一定（ρ=1000 kg/m³、圧力は kPa）
