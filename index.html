@@ -74,6 +74,22 @@ footer{color:var(--mut);font-size:13px;padding:24px 20px;text-align:center}
 </p>
 </div>
 
+<h2>触ってみる：ベルヌーイの定理シミュレーター</h2>
+<div class="sim">
+<p>管が細くなると流れは速くなり、その分だけ圧力が下がります。細さと流速を動かして、速い所ほど圧力が低いことを確かめてみてください。</p>
+<canvas id="cvb" width="560" height="360"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">→</b> 流れ（長いほど速い）</span><span><b style="color:#e55a8a">■</b> 圧力の高さ</span><span><b style="color:#e8a812">―</b> 細い所</span></div>
+<div class="sliders">
+<label>細い所の太さ <span id="vr"></span><input id="br" type="range" min="0.5" max="1" step="0.05" value="0.6"></label>
+<label>入ってくる流速 <span id="vv"></span><input id="bv" type="range" min="1" max="3" step="0.5" value="2"></label>
+</div>
+<div class="readout" id="readoutb"></div>
+<p style="text-align:center">
+<a href="https://youtu.be/cZBklWRVQTw">詳しい動画を見る</a> ／
+<a href="https://note.com/mieru_rikei/n/n13305a41690d">無料教材で解いてみる</a>
+</p>
+</div>
+
 <h2>単元一覧（科目別）</h2>
 <div class="cards" id="units"></div>
 
@@ -94,7 +110,7 @@ const units=[
 {subject:"熱力学",name:"カルノーサイクル",desc:"熱機関の限界は決まっている",video:"https://www.youtube.com/shorts/66m69GvSi8E"},
 {subject:"流体力学",name:"圧力と浮力",desc:"重い船が、なぜ浮く？"},
 {subject:"流体力学",name:"連続の式",desc:"細い所ほど、速くなる"},
-{subject:"流体力学",name:"ベルヌーイの定理",desc:"速い所ほど、圧力が下がる",video:"https://www.youtube.com/shorts/Eh52EQAeuxA"},
+{subject:"流体力学",name:"ベルヌーイの定理",desc:"速い所ほど、圧力が下がる",video:"https://www.youtube.com/shorts/Eh52EQAeuxA",long:"https://youtu.be/cZBklWRVQTw",note:"https://note.com/mieru_rikei/n/n13305a41690d"},
 {subject:"流体力学",name:"レイノルズ数",desc:"乱流は、速さだけでは決まらない",video:"https://www.youtube.com/shorts/U7iGMB1U75I"},
 {subject:"流体力学",name:"ナビエ–ストークス方程式",desc:"水の動きは、まだ解けていない",video:"https://www.youtube.com/shorts/na0aQ4-Nf7o"},
 {subject:"線形代数",name:"固有値・固有ベクトル",desc:"行列に曲げられない矢印がある？",video:"https://www.youtube.com/shorts/UJ3R9I8f_Bg",long:"https://www.youtube.com/watch?v=aDOqCnPyrgo",note:"https://note.com/mieru_rikei/n/nbaa72b948373"},
@@ -187,6 +203,75 @@ function drawFourier(){
 }
 ['n','f'].forEach(i=>document.getElementById(i).addEventListener('input',drawFourier));
 drawFourier();
+
+// ベルヌーイの定理: 細い所ほど速く、圧力は低い。p + (1/2)ρv² は一定（ρ=1000 kg/m³、圧力は kPa）
+const cvb=document.getElementById('cvb'),bctx=cvb.getContext('2d');
+let bPhase=0;
+function bernoulli(){
+ const r=parseFloat(document.getElementById('br').value);   // 細い所の太さ（元の管に対する比）
+ const v1=parseFloat(document.getElementById('bv').value);  // 入ってくる流速 m/s
+ const v2=v1/(r*r);                                          // 連続の式（断面積の比）
+ const p1=80;                                                // 入口の圧力 kPa
+ const total=p1+0.5*v1*v1;                                   // p + (1/2)ρv²（kPa換算）
+ const p2=total-0.5*v2*v2;
+ return{r,v1,v2,p1,p2,total};
+}
+function drawBernoulli(){
+ const{r,v1,v2,p1,p2,total}=bernoulli();
+ document.getElementById('vr').textContent='= 元の'+Math.round(r*100)+'%';
+ document.getElementById('vv').textContent='= '+v1.toFixed(1)+' m/s';
+ const W=cvb.width,H=cvb.height,cy=150;
+ const h1=120,h2=Math.max(26,h1*r);                          // 管の高さ（太さ）
+ const x0=30,x1=210,x2=350,x3=530;                           // 太い→細い→太い
+ bctx.clearRect(0,0,W,H);
+ // 管
+ bctx.beginPath();
+ bctx.moveTo(x0,cy-h1/2);bctx.lineTo(x1,cy-h1/2);bctx.lineTo(x1+40,cy-h2/2);
+ bctx.lineTo(x2,cy-h2/2);bctx.lineTo(x2+40,cy-h1/2);bctx.lineTo(x3,cy-h1/2);
+ bctx.lineTo(x3,cy+h1/2);bctx.lineTo(x2+40,cy+h1/2);bctx.lineTo(x2,cy+h2/2);
+ bctx.lineTo(x1+40,cy+h2/2);bctx.lineTo(x1,cy+h1/2);bctx.lineTo(x0,cy+h1/2);
+ bctx.closePath();
+ bctx.fillStyle='rgba(0,140,190,.35)';bctx.fill();
+ bctx.strokeStyle='#9fd8e8';bctx.lineWidth=3;bctx.stroke();
+ // 細い所の強調
+ bctx.strokeStyle='#e8a812';bctx.lineWidth=3;
+ bctx.beginPath();bctx.moveTo(x1+40,cy-h2/2);bctx.lineTo(x2,cy-h2/2);
+ bctx.moveTo(x1+40,cy+h2/2);bctx.lineTo(x2,cy+h2/2);bctx.stroke();
+ // 流れの矢印（速いほど長く・間隔が詰まる）
+ const arrow=(x,y,len,col)=>{bctx.strokeStyle=col;bctx.fillStyle=col;bctx.lineWidth=3;
+  bctx.beginPath();bctx.moveTo(x,y);bctx.lineTo(x+len,y);bctx.stroke();
+  bctx.beginPath();bctx.moveTo(x+len+8,y);bctx.lineTo(x+len-2,y-5);bctx.lineTo(x+len-2,y+5);
+  bctx.closePath();bctx.fill();};
+ const rows=[-0.28,0,0.28];
+ rows.forEach(f=>{
+  for(let x=x0+14+(bPhase*v1*8)%46;x<x1-30;x+=46)arrow(x,cy+f*h1,16+v1*7,'#35d3e8');
+  for(let x=x1+52+(bPhase*v2*8)%34;x<x2-26;x+=34)arrow(x,cy+f*h2,10+v2*4,'#7ceaff');
+  for(let x=x2+54+(bPhase*v1*8)%46;x<x3-34;x+=46)arrow(x,cy+f*h1,16+v1*7,'#35d3e8');
+ });
+ // 圧力の棒（ピンク）と数値
+ const bar=(x,p,label)=>{
+  const bh=Math.max(4,p/90*78);
+  bctx.fillStyle='rgba(229,90,138,.85)';
+  bctx.fillRect(x-16,cy+h1/2+14+(78-bh),32,bh);
+  bctx.fillStyle='#f2f7fa';bctx.font='bold 15px system-ui';bctx.textAlign='center';
+  bctx.fillText(label,x,cy+h1/2+112);
+  bctx.fillStyle='#ff9dbd';bctx.font='bold 16px system-ui';
+  bctx.fillText(p.toFixed(0)+' kPa',x,cy+h1/2+14+(78-bh)-8);
+ };
+ bar(120,p1,'入口の圧力');
+ bar(300,Math.max(p2,0),'細い所の圧力');
+ // 流速の数値
+ bctx.textAlign='center';bctx.font='bold 17px system-ui';
+ bctx.fillStyle='#7ceaff';
+ bctx.fillText('v = '+v1.toFixed(1)+' m/s',120,cy-h1/2-14);
+ bctx.fillStyle='#ffd35c';
+ bctx.fillText('v = '+v2.toFixed(1)+' m/s',300,cy-h2/2-14);
+ document.getElementById('readoutb').innerHTML=
+  `細い所は <b>${v2.toFixed(1)} m/s</b> まで速くなり、圧力は <b style="color:#c23a6e">${p2.toFixed(0)} kPa</b> に下がります。`+
+  `<br>p + (1/2)ρv² はどちらも約 <b>${total.toFixed(0)} kPa</b> で一定です。`;
+}
+['br','bv'].forEach(i=>document.getElementById(i).addEventListener('input',drawBernoulli));
+(function tick(){bPhase+=0.016;drawBernoulli();requestAnimationFrame(tick);})();
 </script>
 </body>
 </html>
