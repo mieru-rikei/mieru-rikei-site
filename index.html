@@ -129,6 +129,26 @@ main>p{margin:8px 0}
  .cards{grid-template-columns:1fr}
 }
 
+
+/* 開閉式（アコーディオン）：必要な所だけ開いて見る */
+.acc{margin:14px 0}
+.acc>h2{border:none;padding:0;margin:0}
+.acc-head{width:100%;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--ink);color:#fff;border:none;border-left:6px solid var(--cyan);border-radius:12px;padding:14px 16px;font-size:18px;font-weight:800;line-height:1.45;cursor:pointer;font-family:inherit}
+.acc-head:hover,.acc-head:focus-visible{background:#17303f;outline:2px solid var(--cyan);outline-offset:2px}
+.acc-head .chev{flex:0 0 auto;width:34px;height:34px;border:1.5px solid var(--cyan);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--cyan);font-size:16px;transition:transform .25s}
+.acc.open>.acc-head-wrap .chev,.acc.open>.acc-head .chev{transform:rotate(180deg)}
+.acc-body{display:none;padding-top:14px}
+.acc.open>.acc-body{display:block}
+.acc-sub{margin:10px 0}
+.acc-sub>.acc-head{background:#fff;color:var(--ink);border:1.5px solid #b9d4de;border-left:6px solid var(--cyan);min-height:56px;font-size:17px}
+.acc-sub>.acc-head:hover,.acc-sub>.acc-head:focus-visible{background:#e3f6f8}
+.acc-sub>.acc-head .count{color:var(--mut);font-size:13px;font-weight:700;margin-left:8px;white-space:nowrap}
+.acctoolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}
+.acctoolbar .btn{min-height:48px}
+.acctoolbar .hint{color:var(--mut);font-size:14px}
+.grouphead .grouptoggle{margin-top:10px;min-height:48px;padding:10px 18px;border:1.5px solid var(--cyan);border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+.grouphead .grouptoggle:hover,.grouphead .grouptoggle:focus-visible{background:rgba(0,194,209,.18);outline:2px solid var(--cyan);outline-offset:2px}
+@media(max-width:560px){.acc-head{font-size:16.5px;padding:13px 14px;min-height:58px}}
 </style>
 </head>
 <body>
@@ -182,6 +202,11 @@ main>p{margin:8px 0}
 <p>授業の単元に合わせたものと、遊びながら仕組みが見える番外編があります。気になるものから触ってみてください。</p>
 <div class="searchrow"><input id="sitesearch" type="search" placeholder="単元名・科目で探す（梁、固有値、熱力学など）" aria-label="シミュレーターと単元を検索"></div>
 <p class="searchstatus" id="searchstatus" role="status" aria-live="polite"></p>
+<div class="acctoolbar">
+<button class="btn" type="button" id="acc-open-all">すべて開く</button>
+<button class="btn" type="button" id="acc-close-all">すべて閉じる</button>
+<span class="hint">各見出しをタップすると開閉できます</span>
+</div>
 <h3 class="indexhead">授業シリーズ（科目別）</h3>
 <div class="simindex" id="simindex-main">
 <a href="#sim-eigen"><span class="tag">線形代数</span><b>【固有値】シミュレーター</b><span class="desc">行列を動かして、向きが変わらない軸を探す</span></a>
@@ -405,7 +430,7 @@ main>p{margin:8px 0}
 <h2 id="units-list">単元一覧（科目別）</h2>
 <p>科目で絞り込めます。1分解説・詳しい動画・無料サンプルへ進めます。</p>
 <div class="filterrow" id="unitfilter" role="group" aria-label="科目で絞り込む"></div>
-<div class="cards" id="units"></div>
+<div id="units"></div>
 
 <h2 id="material">学び方と教材</h2>
 <div class="steps">
@@ -439,16 +464,25 @@ const units=[
 {subject:"微積分",name:"フーリエ変換",desc:"音も画像も周波数で読める",video:"https://www.youtube.com/shorts/GSxF6sKmyAs",long:"https://www.youtube.com/watch?v=QPs8X6pmYic",note:"https://note.com/mieru_rikei/n/n5148b63e28a3",paid:"https://note.com/mieru_rikei/n/n9c4658b4db3b"},
 {subject:"パソコン",name:"CPUの仕組み",desc:"計算しかしていない頭脳",video:"https://www.youtube.com/shorts/2Qa7C9bOctY"}];
 function renderUnits(filter){
-document.getElementById('units').innerHTML=units.filter(u=>!filter||u.subject===filter).map(u=>{
- const links=[
-  u.video?`<a href="${u.video}" target="_blank" rel="noopener">【${u.name}】1分解説を見る</a>`:'',
-  u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
-  u.long?`<a href="${u.long}" target="_blank" rel="noopener">【${u.name}】詳しい動画</a>`:'',
-  u.note?`<a href="${u.note}" target="_blank" rel="noopener">【${u.name}】無料サンプル</a>`:'',
-  u.paid?`<a href="${u.paid}" target="_blank" rel="noopener">【${u.name}】完全版（980円）</a>`:''
- ].join('');
- return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
-}).join('');
+ const list=units.filter(u=>!filter||u.subject===filter);
+ const subjects=[...new Set(list.map(u=>u.subject))];
+ document.getElementById('units').innerHTML=subjects.map(sub=>{
+  const cards=list.filter(u=>u.subject===sub).map(u=>{
+   const links=[
+    u.video?`<a href="${u.video}" target="_blank" rel="noopener">【${u.name}】1分解説を見る</a>`:'',
+    u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
+    u.long?`<a href="${u.long}" target="_blank" rel="noopener">【${u.name}】詳しい動画</a>`:'',
+    u.note?`<a href="${u.note}" target="_blank" rel="noopener">【${u.name}】無料サンプル</a>`:'',
+    u.paid?`<a href="${u.paid}" target="_blank" rel="noopener">【${u.name}】完全版（980円）</a>`:''
+   ].join('');
+   return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
+  }).join('');
+  const count=list.filter(u=>u.subject===sub).length;
+  return `<div class="acc acc-sub" data-subject="${sub}"><button class="acc-head" type="button" aria-expanded="false"><span>${sub}<span class="count">${count}単元</span></span><span class="chev" aria-hidden="true">▾</span></button><div class="acc-body"><div class="cards">${cards}</div></div></div>`;
+ }).join('');
+ if(window.__accBind)window.__accBind(document.getElementById('units'));
+ const search=document.getElementById('sitesearch');
+ if(search&&search.value.trim())search.dispatchEvent(new Event('input'));
 }
 (function(){
  const subjects=['',...new Set(units.map(u=>u.subject))];
@@ -1990,9 +2024,9 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous']);
+  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
-    if(known.has(h.id)||h.id.endsWith('-group'))return;
+    if(known.has(h.id)||h.id==='sim-list'||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
     const title=h.textContent.replace(/触ってみるシミュレーター|シミュレーター/g,'').trim();
     const card=document.createElement('a');card.href='#'+h.id;
@@ -2303,6 +2337,169 @@ document.querySelectorAll('[data-beam-preset]').forEach(function(btn){
 elL.addEventListener('input',draw);
 elI.addEventListener('input',draw);
 renderLoads();draw();
+})();
+</script>
+
+<script>
+// 開閉式（アコーディオン）：見出しをタップして必要な所だけ開く
+(function(){
+"use strict";
+function setOpen(acc,open){
+  acc.classList.toggle('open',open);
+  var btn=acc.querySelector(':scope > .acc-head, :scope > h2 > .acc-head');
+  if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
+}
+function bindHeads(root){
+  root.querySelectorAll('.acc-head').forEach(function(btn){
+    if(btn.dataset.accBound)return;
+    btn.dataset.accBound='1';
+    btn.addEventListener('click',function(){
+      var acc=btn.closest('.acc');
+      if(acc)setOpen(acc,!acc.classList.contains('open'));
+    });
+  });
+}
+window.__accBind=bindHeads;
+
+// 見出し＋直後の本文ブロックを開閉式に包む
+function wrapSection(heading,bodyEls){
+  var acc=document.createElement('div');acc.className='acc';
+  heading.parentNode.insertBefore(acc,heading);
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='acc-head';btn.setAttribute('aria-expanded','false');
+  var label=document.createElement('span');label.textContent=heading.textContent.trim();
+  var chev=document.createElement('span');chev.className='chev';chev.setAttribute('aria-hidden','true');chev.textContent='▾';
+  btn.append(label,chev);
+  heading.textContent='';heading.appendChild(btn);
+  acc.appendChild(heading);
+  var body=document.createElement('div');body.className='acc-body';
+  bodyEls.forEach(function(el){body.appendChild(el);});
+  acc.appendChild(body);
+  return acc;
+}
+function nextEls(heading,count){
+  var els=[],el=heading.nextElementSibling;
+  while(el&&els.length<count){var nxt=el.nextElementSibling;els.push(el);el=nxt;}
+  return els;
+}
+// 各シミュレーター（見出し＋.sim）
+document.querySelectorAll('h2[id^="sim-"]').forEach(function(h){
+  if(h.id.endsWith('-group')||h.id==='sim-list')return;
+  var sim=h.nextElementSibling;
+  if(sim&&sim.classList.contains('sim'))wrapSection(h,[sim]);
+});
+// 学び方と教材・要望・意見
+[['material',2],['feedback',2]].forEach(function(pair){
+  var h=document.getElementById(pair[0]);
+  if(h)wrapSection(h,nextEls(h,pair[1]));
+});
+bindHeads(document);
+
+// 科目グループ見出し（授業シリーズ／番外編）にまとめて開閉ボタンを付ける
+document.querySelectorAll('.grouphead').forEach(function(gh){
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='grouptoggle';btn.textContent='このまとまりをすべて開く';
+  btn.addEventListener('click',function(){
+    var accs=[],el=gh.nextElementSibling;
+    while(el&&!el.classList.contains('grouphead')&&el.id!=='units-list'){
+      if(el.classList.contains('acc'))accs.push(el);
+      el=el.nextElementSibling;
+    }
+    var anyClosed=accs.some(function(a){return !a.classList.contains('open');});
+    accs.forEach(function(a){setOpen(a,anyClosed);});
+    btn.textContent=anyClosed?'このまとまりをすべて閉じる':'このまとまりをすべて開く';
+  });
+  gh.appendChild(btn);
+});
+
+// すべて開く／すべて閉じる
+function setAll(open){
+  document.querySelectorAll('.acc').forEach(function(a){setOpen(a,open);});
+}
+var oa=document.getElementById('acc-open-all'),ca=document.getElementById('acc-close-all');
+if(oa)oa.addEventListener('click',function(){setAll(true);});
+if(ca)ca.addEventListener('click',function(){setAll(false);});
+
+// アンカー先の開閉式を開いてから移動する
+function openForTarget(target){
+  if(!target)return;
+  var acc=target.closest?target.closest('.acc'):null;
+  if(acc)setOpen(acc,true);
+  if(target.classList&&target.classList.contains('acc'))setOpen(target,true);
+  var inner=target.querySelector?target.querySelector('.acc'):null;
+  // 見出し自体が開閉式の中にある場合（#sim-draw 等）も開く
+  var node=target;
+  while(node&&node!==document.body){
+    if(node.classList&&node.classList.contains('acc'))setOpen(node,true);
+    node=node.parentElement;
+  }
+}
+function goToHash(hash,smooth){
+  if(!hash||hash==='#')return false;
+  var id;
+  try{id=decodeURIComponent(hash.slice(1));}catch(e){id=hash.slice(1);}
+  var target=document.getElementById(id);
+  if(!target)return false;
+  openForTarget(target);
+  requestAnimationFrame(function(){
+    target.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'});
+  });
+  return true;
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest?e.target.closest('a[href^="#"]'):null;
+  if(!a)return;
+  var hash=a.getAttribute('href');
+  if(hash.length<2)return;
+  if(goToHash(hash,true)){
+    e.preventDefault();
+    history.pushState(null,'',hash);
+  }
+});
+window.addEventListener('hashchange',function(){goToHash(location.hash,false);});
+if(location.hash)goToHash(location.hash,false);
+
+// 検索：該当する科目グループとシミュレーターを開く
+var search=document.getElementById('sitesearch');
+if(search){
+  search.addEventListener('input',function(){
+    var q=search.value.trim().toLowerCase();
+    // 単元カードの科目グループ
+    document.querySelectorAll('#units .acc-sub').forEach(function(group){
+      var cards=group.querySelectorAll('.card');
+      var hit=0;
+      cards.forEach(function(c){if(c.style.display!=='none')hit++;});
+      if(q){
+        group.style.display=hit?'':'none';
+        if(hit)setOpen(group,true);
+      }else{
+        group.style.display='';
+      }
+    });
+    // シミュレーター本体（見出し＋一覧カードの文言で判定）
+    if(q){
+      document.querySelectorAll('.simindex a').forEach(function(card){
+        if(card.style.display==='none')return;
+        var id=(card.getAttribute('href')||'').slice(1);
+        var h=document.getElementById(id);
+        if(h)openForTarget(h);
+      });
+    }
+  });
+}
+// 科目フィルターを押したら、その科目グループを開く
+var filterRow=document.getElementById('unitfilter');
+if(filterRow){
+  filterRow.addEventListener('click',function(e){
+    var btn=e.target.closest?e.target.closest('.btn'):null;
+    if(!btn)return;
+    setTimeout(function(){
+      document.querySelectorAll('#units .acc-sub').forEach(function(group){
+        if(btn.textContent.trim()!=='すべて')setOpen(group,true);
+      });
+    },0);
+  });
+}
 })();
 </script>
 </body>
