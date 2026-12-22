@@ -113,6 +113,11 @@ main>p{margin:8px 0}
 .filterrow .btn[aria-pressed="true"]{background:var(--cyan);color:#fff}
 .backlink{text-align:right;margin:14px 0 0;font-size:14px}
 .backlink a{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;font-weight:700;text-decoration:none}
+.newbadge{display:inline-block;background:#e55a8a;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
+.searchrow{margin:14px 0 4px}
+.searchrow input{width:100%;min-height:52px;font-size:16px;padding:10px 16px;border:1.5px solid #b9d4de;border-radius:999px;background:#fff;color:var(--ink)}
+.searchrow input:focus{outline:2px solid var(--cyan);outline-offset:2px;border-color:var(--cyan)}
+.searchstatus{color:var(--mut);font-size:14px;min-height:22px;margin:6px 2px 0}
 @media(max-width:560px){
  .simindex{grid-template-columns:1fr 1fr;gap:8px}
  .simindex a{padding:10px}
@@ -175,13 +180,15 @@ main>p{margin:8px 0}
 </nav>
 <h2 id="sim-list">シミュレーター一覧</h2>
 <p>授業の単元に合わせたものと、遊びながら仕組みが見える番外編があります。気になるものから触ってみてください。</p>
+<div class="searchrow"><input id="sitesearch" type="search" placeholder="単元名・科目で探す（梁、固有値、熱力学など）" aria-label="シミュレーターと単元を検索"></div>
+<p class="searchstatus" id="searchstatus" role="status" aria-live="polite"></p>
 <h3 class="indexhead">授業シリーズ（科目別）</h3>
 <div class="simindex" id="simindex-main">
 <a href="#sim-eigen"><span class="tag">線形代数</span><b>【固有値】シミュレーター</b><span class="desc">行列を動かして、向きが変わらない軸を探す</span></a>
 <a href="#sim-fourier"><span class="tag">フーリエ</span><b>【フーリエ変換】シミュレーター</b><span class="desc">角ばった波を、丸い波の足し算で作る</span></a>
 <a href="#sim-bernoulli"><span class="tag">流体力学</span><b>【ベルヌーイの定理】シミュレーター</b><span class="desc">細い所ほど速く、圧力は下がる</span></a>
 <a href="#sim-mech"><span class="tag">機械力学</span><b>【機械力学】ばね・マス・ダンパー振動</b><span class="desc">質量・ばね・減衰で揺れ方がどう変わるか</span></a>
-<a href="#sim-beam"><span class="tag">材料力学</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
+<a href="#sim-beam"><span class="tag">材料力学</span><span class="newbadge">新着</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
 </div>
 <h3 class="indexhead">番外編</h3>
 <div class="simindex" id="simindex-extra">
@@ -1996,6 +2003,19 @@ reset();requestAnimationFrame(tick);
     const link=document.createElement('a');link.className='sub';link.href='#'+h.id;link.textContent=title;
     document.getElementById(extra?'menu-extra':'menu-main').appendChild(link);
   });
+  const search=document.getElementById('sitesearch');
+  if(search){
+    const status=document.getElementById('searchstatus');
+    search.addEventListener('input',()=>{
+      const q=search.value.trim().toLowerCase();
+      let shown=0;
+      document.querySelectorAll('.simindex a,.cards .card').forEach(card=>{
+        const hit=!q||card.textContent.toLowerCase().includes(q);
+        card.style.display=hit?'':'none'; if(hit)shown++;
+      });
+      status.textContent=q?(shown?shown+'件見つかりました':'見つかりませんでした。別の言葉で試してみてください'):'';
+    });
+  }
   document.querySelectorAll('.sim').forEach(box=>{
     const p=document.createElement('p');p.className='backlink';
     const a=document.createElement('a');a.href='#sim-list';a.textContent='↑ シミュレーター一覧へ戻る';
