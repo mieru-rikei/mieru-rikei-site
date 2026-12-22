@@ -481,7 +481,7 @@ main>p{margin:8px 0}
 <div class="readout" id="readoutsnd"></div>
 <p style="text-align:center;color:var(--mut);font-size:14px">音は「音を鳴らす」を押したときだけ出ます。イヤホンのときは音量に気をつけてください。</p>
 <p style="text-align:center">
-<a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">コラム「音楽の中に、数学が潜んでいる」はnoteで</a> ／
+<a href="https://note.com/mieru_rikei/n/n72ac81928b58" target="_blank" rel="noopener">コラム「音楽の中に、数学が潜んでいる」はnoteで</a> ／
 <a href="https://note.com/mieru_rikei/n/n5148b63e28a3">【フーリエ変換】無料教材で解いてみる</a> ／
 <a href="#sim-fourier">【フーリエ変換】シミュレーターへ</a>
 </p>
@@ -491,6 +491,7 @@ main>p{margin:8px 0}
 <p>科目で絞り込めます。1分解説・詳しい動画・無料サンプルへ進めます。</p>
 <div class="filterrow" id="unitfilter" role="group" aria-label="科目で絞り込む"></div>
 <div id="units"></div>
+<p style="text-align:center;color:var(--mut);font-size:14px">今後追加予定：宇宙（ロケット・軌道・星の物理）</p>
 
 <h2 id="material">学び方と教材</h2>
 <div class="steps">
@@ -522,6 +523,21 @@ const units=[
 {subject:"線形代数",name:"行列式",desc:"行列式は、面積の倍率"},
 {subject:"微積分",name:"微分・積分",desc:"公式暗記じゃない、傾きと面積",video:"https://www.youtube.com/shorts/DAT3QtryJXw",video2:"https://www.youtube.com/shorts/5qHWtdbRWaY"},
 {subject:"微積分",name:"フーリエ変換",desc:"音も画像も周波数で読める",video:"https://www.youtube.com/shorts/GSxF6sKmyAs",long:"https://www.youtube.com/watch?v=QPs8X6pmYic",note:"https://note.com/mieru_rikei/n/n5148b63e28a3",paid:"https://note.com/mieru_rikei/n/n9c4658b4db3b"},
+{subject:"材料力学",name:"応力とひずみ",desc:"引っ張ると、どれだけ伸びる？"},
+{subject:"材料力学",name:"梁の曲げ",desc:"橋や棚板は、なぜたわむ？",sim:"#sim-beam"},
+{subject:"材料力学",name:"ねじり",desc:"軸をひねると、どこが一番苦しい？"},
+{subject:"材料力学",name:"座屈",desc:"細長い柱は、つぶれる前に曲がる"},
+{subject:"材料力学",name:"疲労と破壊",desc:"小さな力の繰り返しで、なぜ壊れる？"},
+{subject:"機械力学",name:"ばね・マス・ダンパー振動",desc:"揺れは、3つの数字で決まる",sim:"#sim-mech"},
+{subject:"機械力学",name:"固有振動数と共振",desc:"小さな力で、なぜ大きく揺れる？"},
+{subject:"機械力学",name:"回転運動と慣性モーメント",desc:"同じ重さなのに、なぜ遅い？"},
+{subject:"機械力学",name:"剛体の運動方程式",desc:"回転にも、運動方程式がある"},
+{subject:"電磁気",name:"電場と電位",desc:"電気の力は、坂道で読める"},
+{subject:"電磁気",name:"電磁誘導",desc:"磁石を動かすと、電気が生まれる"},
+{subject:"化学",name:"化学平衡",desc:"反応は、止まらずに釣り合う"},
+{subject:"量子力学",name:"二重スリット",desc:"粒子なのに、波の模様ができる"},
+{subject:"音楽×数学",name:"音の材料（倍音）",desc:"音色の違いは、波の混ざり具合",sim:"#sim-sound"},
+{subject:"理系英語",name:"論文のAbstractは4文で読める",desc:"背景→しかし→提案→結果の型"},
 {subject:"パソコン",name:"CPUの仕組み",desc:"計算しかしていない頭脳",video:"https://www.youtube.com/shorts/2Qa7C9bOctY"}];
 function renderUnits(filter){
  const list=units.filter(u=>!filter||u.subject===filter);
@@ -533,7 +549,8 @@ function renderUnits(filter){
     u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
     u.long?`<a href="${u.long}" target="_blank" rel="noopener">【${u.name}】詳しい動画</a>`:'',
     u.note?`<a href="${u.note}" target="_blank" rel="noopener">【${u.name}】無料サンプル</a>`:'',
-    u.paid?`<a href="${u.paid}" target="_blank" rel="noopener">【${u.name}】完全版（980円）</a>`:''
+    u.paid?`<a href="${u.paid}" target="_blank" rel="noopener">【${u.name}】完全版（980円）</a>`:'',
+    u.sim?`<a href="${u.sim}">【${u.name}】シミュレーターで触る</a>`:''
    ].join('');
    return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
   }).join('');
