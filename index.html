@@ -149,6 +149,23 @@ main>p{margin:8px 0}
 .grouphead .grouptoggle{margin-top:10px;min-height:48px;padding:10px 18px;border:1.5px solid var(--cyan);border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
 .grouphead .grouptoggle:hover,.grouphead .grouptoggle:focus-visible{background:rgba(0,194,209,.18);outline:2px solid var(--cyan);outline-offset:2px}
 @media(max-width:560px){.acc-head{font-size:16.5px;padding:13px 14px;min-height:58px}}
+/* 一覧カード自体が開閉式：タップしたその場で開く（別の場所へ飛ばない） */
+.simindex .acc{margin:0}
+.simindex .acc.open{grid-column:1/-1}
+.simindex .acc>h2,.simindex .acc>h3{margin:0}
+.simindex .acc-head{background:#fff;color:var(--ink);border:1.5px solid #d8e6ec;border-radius:12px;align-items:flex-start;min-height:44px}
+.simindex .acc-head:hover,.simindex .acc-head:focus-visible{background:#e3f6f8}
+.simindex .acc.open .acc-head{border-color:var(--cyan);background:#e3f6f8}
+.simindex .acc-head .headmain{display:block;flex:1}
+.simindex .acc-head .tag{margin-right:6px}
+.simindex .acc-head b{display:block;font-size:17px;margin-top:6px}
+.simindex .acc-head .desc{display:block;color:var(--mut);font-size:14px;font-weight:600;margin-top:4px}
+.simindex .acc-body{padding-top:10px}
+@media(max-width:560px){.simindex .acc-head b{font-size:15px;line-height:1.45}.simindex .acc-head .desc{font-size:12.5px;line-height:1.5}}
+/* 飛んだ先から元の場所へワンタップで戻る */
+.returnpill{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:95;min-height:52px;padding:12px 22px;border:none;border-radius:999px;background:var(--ink);color:#fff;font-weight:800;font-size:15px;font-family:inherit;box-shadow:0 6px 20px rgba(16,34,46,.35);cursor:pointer}
+.returnpill:hover,.returnpill:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.returnpill[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -205,7 +222,7 @@ main>p{margin:8px 0}
 <div class="acctoolbar">
 <button class="btn" type="button" id="acc-open-all">すべて開く</button>
 <button class="btn" type="button" id="acc-close-all">すべて閉じる</button>
-<span class="hint">各見出しをタップすると開閉できます</span>
+<span class="hint">カードをタップすると、その場で開きます</span>
 </div>
 <h3 class="indexhead">授業シリーズ（科目別）</h3>
 <div class="simindex" id="simindex-main">
@@ -2043,8 +2060,10 @@ reset();requestAnimationFrame(tick);
     search.addEventListener('input',()=>{
       const q=search.value.trim().toLowerCase();
       let shown=0;
-      document.querySelectorAll('.simindex a,.cards .card').forEach(card=>{
-        const hit=!q||card.textContent.toLowerCase().includes(q);
+      document.querySelectorAll('.simindex a,.simindex .acc,.cards .card').forEach(card=>{
+        const head=card.querySelector('.acc-head');
+        const text=(head?head.textContent:card.textContent).toLowerCase();
+        const hit=!q||text.includes(q);
         card.style.display=hit?'':'none'; if(hit)shown++;
       });
       status.textContent=q?(shown?shown+'件見つかりました':'見つかりませんでした。別の言葉で試してみてください'):'';
@@ -2052,7 +2071,7 @@ reset();requestAnimationFrame(tick);
   }
   document.querySelectorAll('.sim').forEach(box=>{
     const p=document.createElement('p');p.className='backlink';
-    const a=document.createElement('a');a.href='#sim-list';a.textContent='↑ シミュレーター一覧へ戻る';
+    const a=document.createElement('a');a.href='#sim-list';a.textContent='↑ 閉じて一覧へ戻る';
     p.appendChild(a);box.appendChild(p);
   });
 })();
@@ -2393,10 +2412,52 @@ document.querySelectorAll('h2[id^="sim-"]').forEach(function(h){
   var h=document.getElementById(pair[0]);
   if(h)wrapSection(h,nextEls(h,pair[1]));
 });
+// 発展版（#sim-draw）をフーリエ本体から切り離して、独立した開閉式にする
+(function(){
+  var h=document.getElementById('sim-draw');
+  if(!h||!h.parentElement||!h.parentElement.classList.contains('sim'))return;
+  var bodyEls=[],el=h.nextElementSibling;
+  while(el){var nxt=el.nextElementSibling;
+    if(!(el.classList&&el.classList.contains('backlink')))bodyEls.push(el);
+    el=nxt;}
+  var hr=h.previousElementSibling;
+  var simBox=document.createElement('div');simBox.className='sim';
+  bodyEls.forEach(function(e){simBox.appendChild(e);});
+  wrapSection(h,[simBox]);
+  if(hr&&hr.tagName==='HR')hr.remove();
+})();
+
+// 一覧カードを、その場で開く開閉式に置き換える（タップで別の場所へ飛ばない）
+document.querySelectorAll('.simindex a').forEach(function(card){
+  var href=card.getAttribute('href')||'';
+  var titleEl=card.querySelector('b');
+  // 「一覧」カードのような自己参照カードは表示しない
+  if(href==='#sim-list'||(titleEl&&titleEl.textContent.trim()==='一覧')){card.remove();return;}
+  if(href.charAt(0)!=='#')return;
+  var target=document.getElementById(href.slice(1));
+  var acc=target&&target.closest?target.closest('.acc'):null;
+  if(!acc||acc.parentElement===card.parentElement)return;
+  var btn=acc.querySelector('.acc-head');
+  var label=btn?btn.querySelector('span'):null;
+  if(label){
+    label.className='headmain';
+    var tag=card.querySelector('.tag'),badge=card.querySelector('.newbadge'),desc=card.querySelector('.desc');
+    var title=label.textContent.trim();
+    label.textContent='';
+    if(tag)label.appendChild(tag);
+    if(badge)label.appendChild(badge);
+    var b=document.createElement('b');b.textContent=title;label.appendChild(b);
+    if(desc)label.appendChild(desc);
+  }
+  card.replaceWith(acc);
+});
+// シミュレーター本体が一覧へ移ったので、空になったグループ見出しは隠す
+document.querySelectorAll('.grouphead').forEach(function(gh){gh.style.display='none';});
 bindHeads(document);
 
 // 科目グループ見出し（授業シリーズ／番外編）にまとめて開閉ボタンを付ける
 document.querySelectorAll('.grouphead').forEach(function(gh){
+  if(gh.style.display==='none')return;
   var btn=document.createElement('button');
   btn.type='button';btn.className='grouptoggle';btn.textContent='このまとまりをすべて開く';
   btn.addEventListener('click',function(){
@@ -2446,17 +2507,49 @@ function goToHash(hash,smooth){
   });
   return true;
 }
+// メニュー等で飛んだ先から、元のスクロール位置へワンタップで戻れるようにする
+var returnY=null;
+var returnBtn=document.createElement('button');
+returnBtn.type='button';returnBtn.className='returnpill';returnBtn.textContent='← 元の場所へ戻る';returnBtn.hidden=true;
+document.body.appendChild(returnBtn);
+returnBtn.addEventListener('click',function(){
+  if(returnY===null)return;
+  var y=returnY;returnY=null;returnBtn.hidden=true;
+  history.pushState(null,'',location.pathname+location.search);
+  window.scrollTo({top:y,behavior:'smooth'});
+});
 document.addEventListener('click',function(e){
   var a=e.target.closest?e.target.closest('a[href^="#"]'):null;
   if(!a)return;
   var hash=a.getAttribute('href');
   if(hash.length<2)return;
+  // シミュレーター末尾の「一覧へ戻る」は、その場で閉じて見出しへ戻る
+  if(a.parentElement&&a.parentElement.classList.contains('backlink')){
+    var acc=a.closest('.acc');
+    if(acc&&acc.parentElement&&acc.parentElement.classList.contains('simindex')){
+      e.preventDefault();setOpen(acc,false);
+      var head=acc.querySelector('.acc-head');
+      if(head)head.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+  }
+  var fromY=window.scrollY;
   if(goToHash(hash,true)){
     e.preventDefault();
-    history.pushState(null,'',hash);
+    returnY=fromY;returnBtn.hidden=false;
+    history.pushState({returnY:fromY},'',hash);
   }
 });
-window.addEventListener('hashchange',function(){goToHash(location.hash,false);});
+window.addEventListener('popstate',function(e){
+  if(e.state&&typeof e.state.returnY==='number'){
+    returnY=e.state.returnY;returnBtn.hidden=false;
+    goToHash(location.hash,false);
+  }else if(location.hash){
+    goToHash(location.hash,false);
+  }else{
+    returnBtn.hidden=true;
+  }
+});
 if(location.hash)goToHash(location.hash,false);
 
 // 検索：該当する科目グループとシミュレーターを開く
@@ -2478,11 +2571,8 @@ if(search){
     });
     // シミュレーター本体（見出し＋一覧カードの文言で判定）
     if(q){
-      document.querySelectorAll('.simindex a').forEach(function(card){
-        if(card.style.display==='none')return;
-        var id=(card.getAttribute('href')||'').slice(1);
-        var h=document.getElementById(id);
-        if(h)openForTarget(h);
+      document.querySelectorAll('.simindex .acc').forEach(function(acc){
+        if(acc.style.display!=='none')setOpen(acc,true);
       });
     }
   });
