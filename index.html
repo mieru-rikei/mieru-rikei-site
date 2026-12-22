@@ -99,6 +99,31 @@ body{padding-top:56px}
 .drawer .menusub{padding:10px 22px 2px;color:#00707c;font-size:13px;font-weight:800}
 h2,h3{scroll-margin-top:72px}
 @media(max-width:560px){header h1{font-size:24px}.sliders{grid-template-columns:1fr 1fr;gap:6px 12px}main{padding:14px}}
+body{line-height:1.65}
+main>h2{margin:36px 0 12px;font-size:22px;line-height:1.4}
+main>p{margin:8px 0}
+.sim{margin-bottom:10px}
+.sim p{line-height:1.7}
+.quicknav{position:sticky;top:56px;z-index:90;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:0 -2px;background:#f4f9fb;scrollbar-width:none}
+.quicknav::-webkit-scrollbar{display:none}
+.quicknav a{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;background:#fff;border:1.5px solid var(--cyan);border-radius:999px;color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
+.quicknav a:hover,.quicknav a:focus-visible{background:#e3f6f8;outline:2px solid var(--cyan);outline-offset:2px}
+.filterrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.filterrow .btn{min-height:44px;padding:8px 16px;font-size:14px}
+.filterrow .btn[aria-pressed="true"]{background:var(--cyan);color:#fff}
+.backlink{text-align:right;margin:14px 0 0;font-size:14px}
+.backlink a{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;font-weight:700;text-decoration:none}
+@media(max-width:560px){
+ .simindex{grid-template-columns:1fr 1fr;gap:8px}
+ .simindex a{padding:10px}
+ .simindex b{font-size:15px;line-height:1.45}
+ .simindex span.desc{font-size:12.5px;line-height:1.5}
+ .sim{padding:14px 12px}
+ main>h2{font-size:20px;margin-top:30px}
+ .btnrow .btn{flex:1 1 42%}
+ .cards{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
@@ -123,6 +148,8 @@ h2,h3{scroll-margin-top:72px}
 <a class="sub" href="#sim-bernoulli">【ベルヌーイの定理】シミュレーター</a>
 <div class="menusub">機械力学</div>
 <a class="sub" href="#sim-mech">【機械力学】ばね・マス・ダンパー振動</a>
+<div class="menusub">材料力学</div>
+<a class="sub" href="#sim-beam">【材料力学】梁ビルダー</a>
 </div>
 <div class="menuhead">番外編</div>
 <div id="menu-extra">
@@ -140,6 +167,12 @@ h2,h3{scroll-margin-top:72px}
 <p>大学の授業で習う単元を、動く図と数式でイメージできる形にします。</p>
 </header>
 <main>
+<nav class="quicknav" aria-label="ページ内メニュー">
+<a href="#sim-list">シミュレーター</a>
+<a href="#units-list">単元一覧</a>
+<a href="#material">学び方と教材</a>
+<a href="#feedback">要望・意見</a>
+</nav>
 <h2 id="sim-list">シミュレーター一覧</h2>
 <p>授業の単元に合わせたものと、遊びながら仕組みが見える番外編があります。気になるものから触ってみてください。</p>
 <h3 class="indexhead">授業シリーズ（科目別）</h3>
@@ -148,6 +181,7 @@ h2,h3{scroll-margin-top:72px}
 <a href="#sim-fourier"><span class="tag">フーリエ</span><b>【フーリエ変換】シミュレーター</b><span class="desc">角ばった波を、丸い波の足し算で作る</span></a>
 <a href="#sim-bernoulli"><span class="tag">流体力学</span><b>【ベルヌーイの定理】シミュレーター</b><span class="desc">細い所ほど速く、圧力は下がる</span></a>
 <a href="#sim-mech"><span class="tag">機械力学</span><b>【機械力学】ばね・マス・ダンパー振動</b><span class="desc">質量・ばね・減衰で揺れ方がどう変わるか</span></a>
+<a href="#sim-beam"><span class="tag">材料力学</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
 </div>
 <h3 class="indexhead">番外編</h3>
 <div class="simindex" id="simindex-extra">
@@ -309,10 +343,10 @@ h2,h3{scroll-margin-top:72px}
 </div>
 <div id="beamLoads" style="max-width:560px;margin:0 auto"></div>
 <div class="btnrow">
-<button class="btn" type="button" data-beam-preset="center">例：中央に集中荷重</button>
-<button class="btn" type="button" data-beam-preset="uniform">例：全体に分布荷重</button>
-<button class="btn" type="button" data-beam-preset="two">例：2点荷重</button>
-<button class="btn" type="button" data-beam-preset="cant">例：片持ち＋先端荷重</button>
+<button class="btn" type="button" data-beam-preset="center">中央に集中荷重</button>
+<button class="btn" type="button" data-beam-preset="uniform">全体に分布荷重</button>
+<button class="btn" type="button" data-beam-preset="two">2点荷重</button>
+<button class="btn" type="button" data-beam-preset="cant">片持ち＋先端荷重</button>
 </div>
 <div class="vals" id="valsbeam"></div>
 <div class="readout" id="readoutbeam"></div>
@@ -362,6 +396,8 @@ h2,h3{scroll-margin-top:72px}
 </div>
 
 <h2 id="units-list">単元一覧（科目別）</h2>
+<p>科目で絞り込めます。1分解説・詳しい動画・無料サンプルへ進めます。</p>
+<div class="filterrow" id="unitfilter" role="group" aria-label="科目で絞り込む"></div>
 <div class="cards" id="units"></div>
 
 <h2 id="material">学び方と教材</h2>
@@ -395,7 +431,8 @@ const units=[
 {subject:"微積分",name:"微分・積分",desc:"公式暗記じゃない、傾きと面積",video:"https://www.youtube.com/shorts/DAT3QtryJXw",video2:"https://www.youtube.com/shorts/5qHWtdbRWaY"},
 {subject:"微積分",name:"フーリエ変換",desc:"音も画像も周波数で読める",video:"https://www.youtube.com/shorts/GSxF6sKmyAs",long:"https://www.youtube.com/watch?v=QPs8X6pmYic",note:"https://note.com/mieru_rikei/n/n5148b63e28a3",paid:"https://note.com/mieru_rikei/n/n9c4658b4db3b"},
 {subject:"パソコン",name:"CPUの仕組み",desc:"計算しかしていない頭脳",video:"https://www.youtube.com/shorts/2Qa7C9bOctY"}];
-document.getElementById('units').innerHTML=units.map(u=>{
+function renderUnits(filter){
+document.getElementById('units').innerHTML=units.filter(u=>!filter||u.subject===filter).map(u=>{
  const links=[
   u.video?`<a href="${u.video}" target="_blank" rel="noopener">【${u.name}】1分解説を見る</a>`:'',
   u.video2?`<a href="${u.video2}" target="_blank" rel="noopener">積分の1分解説</a>`:'',
@@ -405,6 +442,18 @@ document.getElementById('units').innerHTML=units.map(u=>{
  ].join('');
  return `<div class="card"><span class="tag">${u.subject}</span><p><b>${u.name}</b></p><p>${u.desc}</p>${links?`<div class="links">${links}</div>`:'<span class="soon">1分解説は順次公開</span>'}</div>`;
 }).join('');
+}
+(function(){
+ const subjects=['',...new Set(units.map(u=>u.subject))];
+ const row=document.getElementById('unitfilter');
+ subjects.forEach(sub=>{
+  const b=document.createElement('button');b.type='button';b.className='btn';
+  b.textContent=sub||'すべて';b.setAttribute('aria-pressed',sub===''?'true':'false');
+  b.addEventListener('click',()=>{row.querySelectorAll('.btn').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');renderUnits(sub);});
+  row.appendChild(b);
+ });
+ renderUnits('');
+})();
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const ids=['a','b','c','d'];
@@ -1934,7 +1983,7 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-pendulum','sim-lissajous']);
+  const known=new Set(['sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
     if(known.has(h.id)||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
@@ -1946,6 +1995,11 @@ reset();requestAnimationFrame(tick);
     document.getElementById(extra?'simindex-extra':'simindex-main').appendChild(card);
     const link=document.createElement('a');link.className='sub';link.href='#'+h.id;link.textContent=title;
     document.getElementById(extra?'menu-extra':'menu-main').appendChild(link);
+  });
+  document.querySelectorAll('.sim').forEach(box=>{
+    const p=document.createElement('p');p.className='backlink';
+    const a=document.createElement('a');a.href='#sim-list';a.textContent='↑ シミュレーター一覧へ戻る';
+    p.appendChild(a);box.appendChild(p);
   });
 })();
 </script>
