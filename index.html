@@ -1126,9 +1126,17 @@ function evaluateMask(mask,SS,bd,light){
  let penalty=0;
  if(fill>0.88)penalty+=(fill-0.88)*20;        // 四角い
  if(areaRatio>0.65)penalty+=(areaRatio-0.65)*10;
+ if(areaRatio>0.45)penalty+=(areaRatio-0.45)*6; // 背景側を前景と取り違えた候補は面積が大きくなりがち
  if(areaRatio<0.15)penalty+=(0.15-areaRatio)*3; // 小さな断片（背景の隅・文字）を本体と誤認しない
  if(fill<0.35)penalty+=(0.35-fill);
- if(bw>bd.w*0.97&&bh>bd.h*0.97)penalty+=2;    // 画像いっぱいの四角
+ if(bw>bd.w*0.9&&bh>bd.h*0.9)penalty+=2;      // 画像いっぱいに広がる塊（背景の枠）
+ else if(bw>bd.w*0.85&&bh>bd.h*0.85)penalty+=0.8;
+ // 判定範囲の端近くまで張り付く辺が多い塊は、本体ではなく背景の枠であることが多い
+ // （判定範囲は描画範囲より少し広いので、画像の縁に接する背景もここで拾える）
+ const nearSides=(pick.minx-bd.x0<bd.w*0.06)+(bd.x0+bd.w-1-pick.maxx<bd.w*0.06)+
+  (pick.miny-bd.y0<bd.h*0.06)+(bd.y0+bd.h-1-pick.maxy<bd.h*0.06);
+ if(nearSides>=3)penalty+=1.5;
+ else if(nearSides===2)penalty+=0.4;
  if(pick.touch>=2)penalty+=pick.touch;        // 縁に張り付く
  else if(pick.touch===1)penalty+=0.3;
  return{comp:pick.comp,penalty,fill,areaRatio,touch:pick.touch};
@@ -1346,8 +1354,11 @@ function outlineFromPixels(data,S,rect){
    const ev=evaluate(mask,HS,hbd,true);
    if(!ev)continue;
    // 早期終了しない: 背景候補を取り違えた候補が先に来ても、全候補を比べて選ぶ
+   // 同点なら面積が本体らしい大きさ（全体の4割前後）に近い方を選ぶ。
+   // 大きい方を選ぶと背景側を取り違えた候補が勝ち、穴埋めで四角になってしまう
    if(!chosen||ev.penalty<chosen.penalty-0.01||
-      (Math.abs(ev.penalty-chosen.penalty)<=0.01&&ev.areaRatio>chosen.areaRatio))
+      (Math.abs(ev.penalty-chosen.penalty)<=0.01&&
+       Math.abs(ev.areaRatio-0.38)<Math.abs(chosen.areaRatio-0.38)))
     chosen={...ev,map,thr};
   }
  }
