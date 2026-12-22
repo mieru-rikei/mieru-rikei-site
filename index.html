@@ -198,6 +198,7 @@ main>p{margin:8px 0}
 <a class="sub" href="#sim-draw">好きな絵を、回る円の式で描く</a>
 <a class="sub" href="#sim-pendulum">二重振り子：カオスの軌跡</a>
 <a class="sub" href="#sim-lissajous">リサジュー図形</a>
+<a class="sub" href="#sim-sound">【音楽×数学】音の材料シミュレーター</a>
 </div>
 <div class="menuhead">外部リンク</div>
 <a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">note教材</a>
@@ -217,7 +218,7 @@ main>p{margin:8px 0}
 </nav>
 <h2 id="sim-list">シミュレーター一覧</h2>
 <p>授業の単元に合わせたものと、遊びながら仕組みが見える番外編があります。予備知識がなくても大丈夫です。気になるものから触ってみてください。</p>
-<div class="searchrow"><input id="sitesearch" type="search" placeholder="単元名・科目で探す（梁、固有値、熱力学など）" aria-label="シミュレーターと単元を検索"></div>
+<div class="searchrow"><input id="sitesearch" type="search" placeholder="単元名・科目で探す（梁、固有値、音楽、熱力学など）" aria-label="シミュレーターと単元を検索"></div>
 <p class="searchstatus" id="searchstatus" role="status" aria-live="polite"></p>
 <div class="acctoolbar">
 <button class="btn" type="button" id="acc-open-all">すべて開く</button>
@@ -237,6 +238,7 @@ main>p{margin:8px 0}
 <a href="#sim-draw"><span class="tag">番外編</span><b>好きな絵を、回る円の式で描く</b><span class="desc">猫や好きな画像の輪郭を、回る円の式で描き直す</span></a>
 <a href="#sim-pendulum"><span class="tag">番外編</span><b>二重振り子：カオスの軌跡</b><span class="desc">少しの違いで軌跡が大きく変わる</span></a>
 <a href="#sim-lissajous"><span class="tag">番外編</span><b>リサジュー図形</b><span class="desc">横と縦の波を重ねて模様を作る</span></a>
+<a href="#sim-sound"><span class="tag">音楽</span><span class="newbadge">新着</span><b>【音楽×数学】音の材料シミュレーター</b><span class="desc">基本波と倍音を混ぜて、音色の違いを聴く</span></a>
 </div>
 
 <div class="grouphead" id="sim-main-group">
@@ -442,6 +444,47 @@ main>p{margin:8px 0}
 </div>
 <div class="formula" id="formulal" style="text-align:center;font-size:17px"></div>
 <div class="readout" id="readoutl"></div>
+</div>
+
+<h2 id="sim-sound">【音楽×数学】音の材料シミュレーター：倍音で音色を作る</h2>
+<div class="sim">
+<p>同じ「ド」でも、ピアノとバイオリンで響きが違うのは、音の材料の混ざり方が違うからです。基本波に倍音（2倍・3倍・4倍…の波）を混ぜると、波形が変わって音色も変わります。スライダーを動かして、見て、聴いて確かめてみてください。</p>
+<canvas id="cvsnd" width="560" height="400"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">―</b> 混ぜた波形</span><span><b style="color:#e8a812">■</b> 音の材料（倍音の量）</span></div>
+<div class="btnrow">
+<button class="btn primary" id="sndplay" type="button" aria-pressed="false">▶ 音を鳴らす</button>
+<button class="btn" id="sndstop" type="button">■ 止める</button>
+</div>
+<p style="text-align:center;color:var(--mut);font-size:14px;margin:4px 0">音程を選ぶ</p>
+<div class="btnrow" role="group" aria-label="音程">
+<button class="btn" type="button" data-note="261.63" data-notename="ド（C4）">ド</button>
+<button class="btn" type="button" data-note="293.66" data-notename="レ（D4）">レ</button>
+<button class="btn" type="button" data-note="329.63" data-notename="ミ（E4）">ミ</button>
+<button class="btn" type="button" data-note="349.23" data-notename="ファ（F4）">ファ</button>
+<button class="btn" type="button" data-note="392.00" data-notename="ソ（G4）">ソ</button>
+<button class="btn" type="button" data-note="440.00" data-notename="ラ（A4）">ラ</button>
+<button class="btn" type="button" data-note="493.88" data-notename="シ（B4）">シ</button>
+<button class="btn" type="button" data-note="523.25" data-notename="ド（C5）">高いド</button>
+</div>
+<p style="text-align:center;color:var(--mut);font-size:14px;margin:4px 0">音色の材料をまとめて変える</p>
+<div class="btnrow">
+<button class="btn" type="button" data-sndpreset="pure">純音</button>
+<button class="btn" type="button" data-sndpreset="piano">ピアノ風</button>
+<button class="btn" type="button" data-sndpreset="violin">バイオリン風</button>
+<button class="btn" type="button" data-sndpreset="clarinet">クラリネット風</button>
+<button class="btn" type="button" data-sndpreset="square">矩形波</button>
+</div>
+<div class="sliders" id="sndsliders"></div>
+<div class="sliders">
+<label>音量 <span id="vsndvol"></span><input id="sndvol" type="range" min="0" max="100" step="1" value="35"></label>
+</div>
+<div class="readout" id="readoutsnd"></div>
+<p style="text-align:center;color:var(--mut);font-size:14px">音は「音を鳴らす」を押したときだけ出ます。イヤホンのときは音量に気をつけてください。</p>
+<p style="text-align:center">
+<a href="https://note.com/mieru_rikei" target="_blank" rel="noopener">コラム「音楽の中に、数学が潜んでいる」はnoteで</a> ／
+<a href="https://note.com/mieru_rikei/n/n5148b63e28a3">【フーリエ変換】無料教材で解いてみる</a> ／
+<a href="#sim-fourier">【フーリエ変換】シミュレーターへ</a>
+</p>
 </div>
 
 <h2 id="units-list">単元一覧（科目別）</h2>
@@ -2041,7 +2084,7 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous']);
+  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous','sim-sound']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
     if(known.has(h.id)||h.id==='sim-list'||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
@@ -2356,6 +2399,188 @@ document.querySelectorAll('[data-beam-preset]').forEach(function(btn){
 elL.addEventListener('input',draw);
 elI.addEventListener('input',draw);
 renderLoads();draw();
+})();
+</script>
+
+<script>
+// 【音楽×数学】音の材料シミュレーター：基本波＋倍音で音色を作って聴く
+(function(){
+"use strict";
+var cv=document.getElementById('cvsnd');if(!cv)return;
+var ctx=cv.getContext('2d');
+var NH=8;
+var amps=[1,0.6,0.4,0.25,0.15,0.08,0.04,0.02];
+var freq=261.63, noteName='ド（C4）';
+var presets={
+ pure:[1,0,0,0,0,0,0,0],
+ piano:[1,0.6,0.4,0.25,0.15,0.08,0.04,0.02],
+ violin:[1,0.85,0.7,0.58,0.48,0.4,0.33,0.27],
+ clarinet:[1,0,0.55,0,0.3,0,0.16,0],
+ square:[1,0,1/3,0,1/5,0,1/7,0]
+};
+var presetNames={pure:'純音',piano:'ピアノ風',violin:'バイオリン風',clarinet:'クラリネット風',square:'矩形波'};
+var currentPreset='piano';
+// スライダーを作る
+var box=document.getElementById('sndsliders');
+var sliderEls=[],valueEls=[];
+for(var i=0;i<NH;i++){
+  (function(idx){
+    var label=document.createElement('label');
+    var name=idx===0?'基本波（1倍）':'倍音（'+(idx+1)+'倍）';
+    var span=document.createElement('span');
+    var input=document.createElement('input');
+    input.type='range';input.min='0';input.max='100';input.step='1';
+    input.setAttribute('aria-label',name+'の量');
+    label.appendChild(document.createTextNode(name+' '));
+    label.appendChild(span);
+    label.appendChild(input);
+    box.appendChild(label);
+    sliderEls.push(input);valueEls.push(span);
+    input.addEventListener('input',function(){
+      amps[idx]=+input.value/100;
+      currentPreset='';
+      syncLabels();draw();updateWave();
+    });
+  })(i);
+}
+var volEl=document.getElementById('sndvol');
+function syncLabels(){
+  for(var i=0;i<NH;i++){
+    sliderEls[i].value=Math.round(amps[i]*100);
+    valueEls[i].textContent=Math.round(amps[i]*100)+'%';
+  }
+  document.getElementById('vsndvol').textContent=volEl.value+'%';
+  var over=amps.slice(1).reduce(function(a,b){return a+b;},0);
+  var desc=over<0.05?'ほぼ純音です。材料は基本波だけ。':
+    over<0.9?'倍音は控えめで、丸い音色です。':
+    over<2.2?'倍音がほどよく混ざって、楽器らしい響きです。':
+    '倍音が豊かで、明るく鋭い音色です。';
+  document.getElementById('readoutsnd').textContent=
+    noteName+'・基本周波数 '+Math.round(freq)+' Hz'+(currentPreset?'・'+presetNames[currentPreset]:'')+'。'+desc;
+}
+function draw(){
+  var W=cv.width,H=cv.height;
+  ctx.fillStyle='#0d1b24';ctx.fillRect(0,0,W,H);
+  var x0=44,x1=W-24,bw=x1-x0;
+  // 波形（上）
+  var wy0=26,wy1=196,wym=(wy0+wy1)/2;
+  ctx.fillStyle='#e8f4f8';ctx.font='bold 13px system-ui,sans-serif';ctx.textAlign='left';
+  ctx.fillText('混ぜた波形（2周期分）',x0,18);
+  ctx.strokeStyle='#33505f';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x0,wym);ctx.lineTo(x1,wym);ctx.stroke();
+  var max=0.0001,pts=[];
+  for(var px=0;px<=bw;px++){
+    var t=px/bw*2; // 2周期
+    var y=0;
+    for(var n=0;n<NH;n++)y+=amps[n]*Math.sin(2*Math.PI*(n+1)*t);
+    pts.push(y);if(Math.abs(y)>max)max=Math.abs(y);
+  }
+  var scale=(wy1-wy0)/2-8;
+  ctx.strokeStyle='#00c2d1';ctx.lineWidth=3;ctx.beginPath();
+  pts.forEach(function(y,px){
+    var X=x0+px,Y=wym-y/max*scale;
+    px===0?ctx.moveTo(X,Y):ctx.lineTo(X,Y);
+  });
+  ctx.stroke();
+  // 周波数成分（下・棒グラフ）
+  var by0=232,by1=356;
+  ctx.fillStyle='#e8f4f8';ctx.fillText('音の材料（倍音の量）',x0,224);
+  ctx.strokeStyle='#33505f';
+  ctx.beginPath();ctx.moveTo(x0,by1);ctx.lineTo(x1,by1);ctx.stroke();
+  var slot=bw/NH,barW=Math.min(38,slot*0.58);
+  ctx.textAlign='center';
+  for(var n2=0;n2<NH;n2++){
+    var cx=x0+slot*(n2+0.5);
+    var bh=amps[n2]*(by1-by0-14);
+    ctx.fillStyle=n2===0?'#00c2d1':'#e8a812';
+    if(bh>0)ctx.fillRect(cx-barW/2,by1-bh,barW,bh);
+    ctx.fillStyle='#e8f4f8';ctx.font='bold 12px system-ui,sans-serif';
+    ctx.fillText(Math.round(amps[n2]*100)+'%',cx,by1-bh-5);
+    ctx.fillStyle='#8aa0ae';ctx.font='12px system-ui,sans-serif';
+    ctx.fillText((n2+1)+'倍',cx,by1+16);
+    ctx.fillText(Math.round(freq*(n2+1))+'Hz',cx,by1+31);
+  }
+}
+// Web Audio：ユーザー操作でだけ開始する
+var audioCtx=null,osc=null,gainNode=null,playing=false;
+var playBtn=document.getElementById('sndplay');
+function makeWave(){
+  var real=new Float32Array(NH+1),imag=new Float32Array(NH+1);
+  for(var n=0;n<NH;n++)imag[n+1]=amps[n];
+  return audioCtx.createPeriodicWave(real,imag);
+}
+function applyVolume(){
+  if(gainNode)gainNode.gain.setTargetAtTime((+volEl.value/100)*0.16,audioCtx.currentTime,0.03);
+}
+function updateWave(){
+  if(playing&&osc)osc.setPeriodicWave(makeWave());
+}
+function startSound(){
+  if(playing)return;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){
+    document.getElementById('readoutsnd').textContent='このブラウザでは音を鳴らせませんでした。波形と材料の変化だけでも見てみてください。';
+    return;
+  }
+  if(!audioCtx){
+    audioCtx=new AC();
+    gainNode=audioCtx.createGain();
+    gainNode.gain.value=0;
+    gainNode.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  osc=audioCtx.createOscillator();
+  osc.frequency.value=freq;
+  osc.setPeriodicWave(makeWave());
+  osc.connect(gainNode);
+  osc.start();
+  playing=true;
+  applyVolume();
+  playBtn.textContent='♪ 鳴っています';
+  playBtn.setAttribute('aria-pressed','true');
+}
+function stopSound(){
+  if(!playing)return;
+  playing=false;
+  var o=osc;osc=null;
+  if(gainNode&&audioCtx)gainNode.gain.setTargetAtTime(0,audioCtx.currentTime,0.03);
+  if(o)setTimeout(function(){try{o.stop();o.disconnect();}catch(e){}},120);
+  playBtn.textContent='▶ 音を鳴らす';
+  playBtn.setAttribute('aria-pressed','false');
+}
+playBtn.addEventListener('click',function(){playing?stopSound():startSound();});
+document.getElementById('sndstop').addEventListener('click',stopSound);
+volEl.addEventListener('input',function(){syncLabels();applyVolume();});
+document.querySelectorAll('[data-note]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    freq=+btn.getAttribute('data-note');
+    noteName=btn.getAttribute('data-notename');
+    document.querySelectorAll('[data-note]').forEach(function(b){b.classList.toggle('primary',b===btn);});
+    if(playing&&osc)osc.frequency.setTargetAtTime(freq,audioCtx.currentTime,0.03);
+    syncLabels();draw();
+  });
+});
+document.querySelectorAll('[data-sndpreset]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var k=btn.getAttribute('data-sndpreset');
+    amps=presets[k].slice();
+    currentPreset=k;
+    document.querySelectorAll('[data-sndpreset]').forEach(function(b){b.classList.toggle('primary',b===btn);});
+    syncLabels();draw();updateWave();
+  });
+});
+// 開閉式を閉じたら音も止める（開いたまま鳴り続けないように）
+document.addEventListener('click',function(e){
+  var head=e.target.closest?e.target.closest('.acc-head'):null;
+  if(head&&head.closest('.acc')&&head.closest('.acc').querySelector('#sim-sound')&&head.closest('.acc').classList.contains('open'))stopSound();
+  var back=e.target.closest?e.target.closest('.backlink a'):null;
+  if(back&&back.closest('.sim')&&back.closest('.sim').querySelector('#cvsnd'))stopSound();
+},true);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopSound();});
+// 初期表示：ド・ピアノ風
+document.querySelector('[data-note="261.63"]').classList.add('primary');
+document.querySelector('[data-sndpreset="piano"]').classList.add('primary');
+syncLabels();draw();
 })();
 </script>
 
