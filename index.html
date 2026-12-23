@@ -12,6 +12,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>見える理系大学｜単元一覧とシミュレーター</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10222e">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg">
+<link rel="apple-touch-icon" href="icon-512.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="見える理系大学">
 <style>
 :root{--cyan:#00c2d1;--ink:#10222e;--mut:#5a7182;--gold:#e8a812;--pink:#e55a8a}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:var(--ink);background:#f4f9fb}
@@ -279,7 +287,7 @@ main>p{margin:8px 0}
 </p>
 <hr style="border:none;border-top:1px solid #d8e6ec;margin:20px 0">
 <h3 id="sim-draw" style="margin:0 0 8px">【フーリエ級数】発展版：好きな絵を、回る円の式で描く</h3>
-<p>まずはハート・猫・ロケット・クリスマスツリー・雪だるまのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部まで式で描けます。目や口などの表情と内側の線は「表情」ボタンで表示できます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
+<p>まずはハート・猫・ロケット・クリスマスツリー・雪だるま・だるまのボタンで試してみてください。好きなキャラクターやマークの画像を選ぶと、その輪郭を「回転する円の重ね合わせ」で描き直します。円の数を増やすほど、元の形に近づいていきます。円は300個まで増やせて、髪の毛先のような細部まで式で描けます。目や口などの表情と内側の線は「表情」ボタンで表示できます。画像を選んだら、枠をドラッグして描きたい部分だけに範囲を絞ることもできます。</p>
 <canvas id="cve" width="560" height="420"></canvas>
 <div class="legend"><span><b style="color:#8aa0ae">- -</b> 元の輪郭</span><span><b style="color:#e8a812">○</b> 回転する円</span><span><b style="color:#00c2d1">―</b> 円の先が描く形</span><span><b style="color:#ffd9e8">●</b> 表情と内側の線</span></div>
 <div class="btnrow">
@@ -290,6 +298,7 @@ main>p{margin:8px 0}
 <button class="btn" type="button" data-preset="rocket">ロケット</button>
 <button class="btn" type="button" data-preset="tree">クリスマスツリー</button>
 <button class="btn" type="button" data-preset="snowman">雪だるま</button>
+<button class="btn" type="button" data-preset="daruma">だるま</button>
 <button class="btn" id="playbtn" type="button">一時停止</button>
 <button class="btn" id="facebtn" type="button" aria-pressed="false">表情：非表示</button>
 </div>
@@ -504,6 +513,7 @@ main>p{margin:8px 0}
 <div class="btnrow">
 <a class="btn primary" href="https://forms.gle/UgZP7EbVFDrS1vgv9" target="_blank" rel="noopener" style="text-decoration:none">要望・意見はこちら</a>
 </div>
+<p style="color:var(--mut);font-size:14px">スマホのホーム画面に追加すると、アプリのように開けます。iPhoneは共有ボタン→「ホーム画面に追加」、Androidはメニュー→「アプリをインストール」からどうぞ。</p>
 </main>
 <footer>見える理系大学。教材は学習補助を目的とし、単位取得を保証するものではありません。</footer>
 <script>
@@ -795,6 +805,50 @@ function snowmanShape(){
   {pts:[[-120,-30],[-132,-54]]},{pts:[[-108,-22],[-108,-48]]}
  ];
  return{pts:splinePoints(ctrl,12),face};
+}
+// だるま: 丸い体（下が少し平ら）の一筆輪郭＋顔と腹の飾り（内側の線、初期OFF）
+function darumaShape(){
+ const ctrl=[[0,-152],[48,-144],[84,-118],[108,-76],[122,-22],[126,38],
+  [116,94],[88,132],[48,150],[48,150],[-48,150],[-48,150],[-88,132],
+  [-116,94],[-126,38],[-122,-22],[-108,-76],[-84,-118],[-48,-144]];
+ const dot=(x,y,r,color)=>({pts:arcPts(x,y,r,0,2*Math.PI),closed:true,fill:true,color});
+ const face=[
+  // 顔の面（クリーム色で塗る）
+  {pts:splinePoints([[0,-124],[46,-114],[70,-82],[71,-38],[44,-8],[0,1],
+   [-44,-8],[-71,-38],[-70,-82],[-46,-114]],12),closed:true,fill:true,color:'#ffe8c2'},
+  // 太い眉（左右対称の塗り）
+  {pts:splinePoints([[-60,-86],[-42,-102],[-16,-102],[-7,-92],[-20,-83],
+   [-42,-81],[-57,-78]],10),closed:true,fill:true,color:'#b91c2e'},
+  {pts:splinePoints([[60,-86],[42,-102],[16,-102],[7,-92],[20,-83],
+   [42,-81],[57,-78]],10),closed:true,fill:true,color:'#b91c2e'},
+  // 目（白目＋瞳）
+  dot(-30,-64,14,'#ffffff'),dot(30,-64,14,'#ffffff'),
+  {pts:arcPts(-30,-64,14,0,2*Math.PI),closed:true,color:'#b91c2e'},
+  {pts:arcPts(30,-64,14,0,2*Math.PI),closed:true,color:'#b91c2e'},
+  dot(-30,-64,6,'#1a1a1a'),dot(30,-64,6,'#1a1a1a'),
+  // 鼻・口ひげ・口・ほっぺ
+  {pts:openSplinePoints([[0,-62],[8,-48],[0,-41],[-8,-48]],10),color:'#b91c2e'},
+  {pts:openSplinePoints([[-5,-32],[-24,-23],[-44,-27]],10),color:'#b91c2e'},
+  {pts:openSplinePoints([[5,-32],[24,-23],[44,-27]],10),color:'#b91c2e'},
+  {pts:arcPts(0,-36,13,Math.PI*0.18,Math.PI*0.82),color:'#b91c2e'},
+  dot(-54,-40,8,'#ff9dbd'),dot(54,-40,8,'#ff9dbd'),
+  // あごの飾り線
+  {pts:openSplinePoints([[-46,-17],[-24,-5],[0,-3],[24,-5],[46,-17]],10),color:'#ff5a6e'},
+  // 腹の帯（上下）
+  {pts:openSplinePoints([[-104,27],[-52,43],[0,47],[52,43],[104,27]],10),color:'#ff5a6e'},
+  {pts:openSplinePoints([[-92,112],[-48,126],[0,130],[48,126],[92,112]],10),color:'#ffd35c'},
+  // 腹の丸い紋（外円・内円・菱形・中心の点）
+  {pts:arcPts(0,82,37,0,2*Math.PI),closed:true,color:'#ffd35c'},
+  {pts:arcPts(0,82,29,0,2*Math.PI),closed:true,color:'#ff5a6e'},
+  {pts:splinePoints([[0,59],[19,82],[0,105],[-19,82]],10),closed:true,color:'#ffd35c'},
+  dot(0,82,6,'#ff5a6e'),
+  // 脇の梅の飾り（小さい丸の集まり）
+  dot(-84,66,6,'#ff9dbd'),dot(-72,78,6,'#ff9dbd'),dot(-84,90,6,'#ff9dbd'),
+  dot(-96,78,6,'#ff9dbd'),dot(-84,78,5,'#ffd35c'),
+  dot(84,66,6,'#ff9dbd'),dot(72,78,6,'#ff9dbd'),dot(84,90,6,'#ff9dbd'),
+  dot(96,78,6,'#ff9dbd'),dot(84,78,5,'#ffd35c')
+ ];
+ return{pts:splinePoints(ctrl,14),face};
 }
 // 輪郭の点列を等間隔に並べ直し、中心と大きさをそろえる
 function normalizePoints(pts){
@@ -1632,7 +1686,9 @@ const presets={
  tree:{label:'クリスマスツリー',make:treeShape,
   msg:'クリスマスツリーの輪郭を描いています。「表情」ボタンで飾りとガーランドも出ます。'},
  snowman:{label:'雪だるま',make:snowmanShape,
-  msg:'雪だるまの輪郭を描いています。「表情」ボタンで顔とマフラーも出ます。'}
+  msg:'雪だるまの輪郭を描いています。「表情」ボタンで顔とマフラーも出ます。'},
+ daruma:{label:'だるま',make:darumaShape,
+  msg:'だるまの輪郭を描いています。「表情」ボタンで顔と腹の飾りも出ます。'}
 };
 document.querySelectorAll('[data-preset]').forEach(btn=>{
  btn.addEventListener('click',()=>{
@@ -2844,6 +2900,13 @@ if(filterRow){
   });
 }
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>

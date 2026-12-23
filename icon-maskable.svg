@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#0a1030"/>
+<g transform="translate(256 256) scale(0.78) translate(-256 -256)">
+<path d="M76 40V472M40 76H472" stroke="#14506b" stroke-width="2"/><path d="M112 40V472M40 112H472" stroke="#14506b" stroke-width="2"/><path d="M148 40V472M40 148H472" stroke="#14506b" stroke-width="2"/><path d="M184 40V472M40 184H472" stroke="#14506b" stroke-width="2"/><path d="M220 40V472M40 220H472" stroke="#14506b" stroke-width="2"/><path d="M256 40V472M40 256H472" stroke="#14506b" stroke-width="2"/><path d="M292 40V472M40 292H472" stroke="#14506b" stroke-width="2"/><path d="M328 40V472M40 328H472" stroke="#14506b" stroke-width="2"/><path d="M364 40V472M40 364H472" stroke="#14506b" stroke-width="2"/><path d="M400 40V472M40 400H472" stroke="#14506b" stroke-width="2"/><path d="M436 40V472M40 436H472" stroke="#14506b" stroke-width="2"/><path d="M472 40V472M40 472H472" stroke="#14506b" stroke-width="2"/>
+<path d="M70 300 C130 300 150 180 205 180 C260 180 275 330 325 330 C365 330 405 240 445 175" fill="none" stroke="#00e5ee" stroke-width="17" stroke-linecap="round"/>
+<path d="M345 315 C385 275 420 220 445 175" fill="none" stroke="#ffe81a" stroke-width="17" stroke-linecap="round"/>
+<path d="M372 185 L448 168 L438 248" fill="none" stroke="#ffe81a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="140" y="395" font-family="Georgia,serif" font-style="italic" font-size="105" fill="#ffe81a">∫</text>
+</g>
+</svg>
