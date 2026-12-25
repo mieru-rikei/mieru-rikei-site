@@ -200,6 +200,8 @@ main>p{margin:8px 0}
 <a class="sub" href="#sim-mech">【機械力学】ばね・マス・ダンパー振動</a>
 <div class="menusub">材料力学</div>
 <a class="sub" href="#sim-beam">【材料力学】梁ビルダー</a>
+<div class="menusub">確率・統計</div>
+<a class="sub" href="#sim-probability">【確率・統計】確率の基本</a>
 </div>
 <div class="menuhead">番外編</div>
 <div id="menu-extra">
@@ -240,6 +242,7 @@ main>p{margin:8px 0}
 <a href="#sim-bernoulli"><span class="tag">流体力学</span><b>【ベルヌーイの定理】シミュレーター</b><span class="desc">細い所ほど速く、圧力は下がる</span></a>
 <a href="#sim-mech"><span class="tag">機械力学</span><b>【機械力学】ばね・マス・ダンパー振動</b><span class="desc">質量・ばね・減衰で揺れ方がどう変わるか</span></a>
 <a href="#sim-beam"><span class="tag">材料力学</span><span class="newbadge">新着</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
+<a href="#sim-probability"><span class="tag">確率・統計</span><span class="newbadge">新着</span><b>【確率・統計】確率の基本シミュレーター</b><span class="desc">「少なくとも1回当たる」確率は、裏返して数える</span></a>
 </div>
 <h3 class="indexhead">番外編</h3>
 <div class="simindex" id="simindex-extra">
@@ -413,6 +416,42 @@ main>p{margin:8px 0}
 <p style="text-align:center;color:var(--mut);font-size:14px">梁の曲げの考え方は、1分解説と長尺でも扱っています。単元一覧の材料力学からどうぞ。</p>
 </div>
 
+<h2 id="sim-probability">【確率・統計】確率の基本シミュレーター</h2>
+<div class="sim">
+<p>サイコロで決めた目が出る確率は、1回で <span class="frac"><span>1</span><span>6</span></span>（約16.7%）。では何回も振ったら、「少なくとも1回当たる」確率はどうなるでしょう。コツは裏返して、「1回も当たらない確率」を先に数えることです。試す回数と確率を動かしてみてください。</p>
+<canvas id="cvprob" width="560" height="340"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">■</b> 少なくとも1回当たる</span><span><b style="color:#8aa0ae">■</b> 1回も当たらない</span><span><b style="color:#e8a812">｜</b> 実際に振った割合</span></div>
+<div class="sliders">
+<label>試す回数 <span class="math">n</span> <span id="vprobn"></span><input id="probn" type="range" min="1" max="20" step="1" value="6"></label>
+<label>1回で当たる確率 <span class="math">p</span> <span id="vprobp"></span><input id="probp" type="range" min="1" max="100" step="0.01" value="16.67"></label>
+</div>
+<p style="text-align:center;color:var(--mut);font-size:14px;margin:4px 0">数字を直接入れても計算できます</p>
+<div class="nums">
+<label>試す回数 n（回）<input id="nprobn" type="number" min="1" max="20" step="1" value="6"></label>
+<label>1回で当たる確率 p（%）<input id="nprobp" type="number" min="0" max="100" step="0.1" value="16.67"></label>
+</div>
+<div class="btnrow">
+<button class="btn" type="button" data-probp="16.67">サイコロ（約16.7%）</button>
+<button class="btn" type="button" data-probp="50">コイン（50%）</button>
+</div>
+<div class="formula" style="text-align:center;font-size:16px">
+少なくとも1回当たる確率 = 1 − (1 − <span class="math">p</span>)<sup><span class="math">n</span></sup>
+　当たる回数の期待値 = <span class="math">n</span> × <span class="math">p</span>
+</div>
+<div class="vals" id="valsprob"></div>
+<div class="btnrow">
+<button class="btn primary" id="probroll" type="button">サイコロを振る（<span class="math">n</span> 回セット）</button>
+<button class="btn" id="probroll10" type="button">10セットまとめて振る</button>
+<button class="btn" id="probreset" type="button">リセット</button>
+</div>
+<div class="readout" id="readoutprob" role="status" aria-live="polite"></div>
+<p style="text-align:center">
+<a href="https://youtu.be/4bIEIPowtGg">【確率の基本】詳しい動画を見る</a> ／
+<a href="https://note.com/mieru_rikei/n/na0c7df38260a">【確率の基本】無料教材で解いてみる</a> ／
+<a href="https://note.com/mieru_rikei/n/n3f036405da87">【確率の基本】完全版で演習する（980円）</a>
+</p>
+</div>
+
 <div class="grouphead" id="sim-extra-group">
 <h2>番外編</h2>
 <p>授業の単元とは別に、触って楽しい仕組みを集めました。好きな絵を描く発展版は、上の【フーリエ変換】の中にあります。</p>
@@ -533,7 +572,7 @@ const units=[
 {subject:"線形代数",name:"行列式",desc:"行列式は、面積の倍率"},
 {subject:"微積分",name:"微分・積分",desc:"公式暗記じゃない、傾きと面積",video:"https://www.youtube.com/shorts/DAT3QtryJXw",video2:"https://www.youtube.com/shorts/5qHWtdbRWaY"},
 {subject:"微積分",name:"フーリエ変換",desc:"音も画像も周波数で読める",video:"https://www.youtube.com/shorts/GSxF6sKmyAs",long:"https://www.youtube.com/watch?v=QPs8X6pmYic",note:"https://note.com/mieru_rikei/n/n5148b63e28a3",paid:"https://note.com/mieru_rikei/n/n9c4658b4db3b"},
-{subject:"確率・統計",name:"確率の基本",desc:"「少なくとも1回」は、裏返して数える",long:"https://youtu.be/4bIEIPowtGg",note:"https://note.com/mieru_rikei/n/na0c7df38260a",paid:"https://note.com/mieru_rikei/n/n3f036405da87"},
+{subject:"確率・統計",name:"確率の基本",desc:"「少なくとも1回」は、裏返して数える",long:"https://youtu.be/4bIEIPowtGg",note:"https://note.com/mieru_rikei/n/na0c7df38260a",paid:"https://note.com/mieru_rikei/n/n3f036405da87",sim:"#sim-probability"},
 {subject:"材料力学",name:"応力とひずみ",desc:"引っ張ると、どれだけ伸びる？"},
 {subject:"材料力学",name:"梁の曲げ",desc:"橋や棚板は、なぜたわむ？",sim:"#sim-beam"},
 {subject:"材料力学",name:"ねじり",desc:"軸をひねると、どこが一番苦しい？"},
@@ -2169,7 +2208,7 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-pendulum','sim-lissajous','sim-sound']);
+  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-probability','sim-pendulum','sim-lissajous','sim-sound']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
     if(known.has(h.id)||h.id==='sim-list'||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
@@ -2900,6 +2939,104 @@ if(filterRow){
     },0);
   });
 }
+})();
+</script>
+<script>
+// 【確率・統計】確率の基本：「少なくとも1回」は裏返して数える
+(function(){
+"use strict";
+function probNone(n,p){return Math.pow(1-p,n);}
+function probAtLeast(n,p){return 1-probNone(n,p);}
+function expected(n,p){return n*p;}
+window.__probCalc={probNone:probNone,probAtLeast:probAtLeast,expected:expected};
+var cv=document.getElementById('cvprob');if(!cv)return;
+var ctx=cv.getContext('2d');
+var sn=document.getElementById('probn'),sp=document.getElementById('probp');
+var nn=document.getElementById('nprobn'),np=document.getElementById('nprobp');
+var sets=0,hitSets=0,lastHits=null;
+function params(){
+  var n=Math.min(20,Math.max(1,Math.round(parseFloat(sn.value)||1)));
+  var p=Math.min(1,Math.max(0,(parseFloat(sp.value)||0)/100));
+  return {n:n,p:p};
+}
+function pct(x){return (x*100).toFixed(1)+'%';}
+function draw(){
+  var q=params(),n=q.n,p=q.p;
+  var atLeast=probAtLeast(n,p),none=probNone(n,p);
+  document.getElementById('vprobn').textContent='= '+n+' 回';
+  document.getElementById('vprobp').textContent='= '+pct(p);
+  document.getElementById('valsprob').innerHTML=
+    '<div><span>少なくとも1回当たる確率</span><b>'+pct(atLeast)+'</b></div>'+
+    '<div><span>1回も当たらない確率</span><b>'+pct(none)+'</b></div>'+
+    '<div><span>当たる回数の期待値</span><b>'+expected(n,p).toFixed(2)+' 回</b></div>';
+  var W=cv.width,H=cv.height,x0=44,x1=W-44,bw=x1-x0;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#e8f4f8';ctx.font='bold 21px system-ui,sans-serif';ctx.textAlign='left';
+  ctx.fillText(n+'回試して、1回で当たる確率が'+pct(p)+'のとき',x0,38);
+  // 目盛り（0%・50%・100%）
+  ctx.font='15px system-ui,sans-serif';
+  [0,0.5,1].forEach(function(t){
+    var x=x0+bw*t;
+    ctx.strokeStyle='rgba(140,200,220,.3)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x,64);ctx.lineTo(x,286);ctx.stroke();
+    ctx.fillStyle='#8aa0ae';ctx.textAlign=t===0?'left':(t===1?'right':'center');
+    ctx.fillText(Math.round(t*100)+'%',x,310);
+  });
+  function bar(y,label,val,color){
+    ctx.fillStyle='#e8f4f8';ctx.font='bold 19px system-ui,sans-serif';ctx.textAlign='left';
+    ctx.fillText(label,x0,y);
+    ctx.fillStyle='rgba(140,200,220,.18)';
+    ctx.fillRect(x0,y+12,bw,34);
+    ctx.fillStyle=color;
+    ctx.fillRect(x0,y+12,Math.max(0,bw*val),34);
+    ctx.fillStyle='#ffffff';ctx.font='bold 20px system-ui,sans-serif';
+    var tx=x0+bw*val;
+    if(val>0.22){ctx.textAlign='right';ctx.fillText(pct(val),tx-10,y+37);}
+    else{ctx.textAlign='left';ctx.fillStyle=color;ctx.fillText(pct(val),tx+10,y+37);}
+  }
+  bar(92,'少なくとも1回当たる',atLeast,'#00c2d1');
+  bar(196,'1回も当たらない',none,'#8aa0ae');
+  if(sets>0){
+    var ex=x0+bw*(hitSets/sets);
+    ctx.strokeStyle='#e8a812';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(ex,98);ctx.lineTo(ex,156);ctx.stroke();
+    ctx.fillStyle='#e8a812';ctx.font='bold 16px system-ui,sans-serif';
+    ctx.textAlign=ex>W-120?'right':'left';
+    ctx.fillText('実測 '+pct(hitSets/sets),ex+(ex>W-120?-8:8),174);
+  }
+}
+function readout(){
+  var q=params(),el=document.getElementById('readoutprob');
+  if(sets===0){
+    el.textContent='「サイコロを振る」を押すと、実際に'+q.n+'回試した結果が出ます。何セットか振ると、少なくとも1回当たった割合が理論値に近づいていきます。';
+    return;
+  }
+  var marks=lastHits.map(function(h){return h?'●':'○';}).join(' ');
+  el.textContent='今回：'+q.n+'回中 '+lastHits.filter(Boolean).length+'回当たり（'+marks+'）／ ここまで '+sets+'セット中 '+hitSets+'セットで少なくとも1回当たり（'+pct(hitSets/sets)+'、理論値 '+pct(probAtLeast(q.n,q.p))+'）';
+}
+function resetTally(){sets=0;hitSets=0;lastHits=null;draw();readout();}
+function roll(times){
+  var q=params();
+  for(var s=0;s<times;s++){
+    var hits=[];
+    for(var i=0;i<q.n;i++)hits.push(Math.random()<q.p);
+    sets++;if(hits.some(Boolean))hitSets++;
+    lastHits=hits;
+  }
+  draw();readout();
+}
+function syncFromSliders(){var q=params();nn.value=q.n;np.value=(q.p*100).toFixed(2);resetTally();}
+sn.addEventListener('input',syncFromSliders);
+sp.addEventListener('input',syncFromSliders);
+nn.addEventListener('input',function(){sn.value=nn.value;syncFromSliders();});
+np.addEventListener('input',function(){sp.value=np.value;syncFromSliders();});
+document.querySelectorAll('[data-probp]').forEach(function(b){
+  b.addEventListener('click',function(){sp.value=b.getAttribute('data-probp');syncFromSliders();});
+});
+document.getElementById('probroll').addEventListener('click',function(){roll(1);});
+document.getElementById('probroll10').addEventListener('click',function(){roll(10);});
+document.getElementById('probreset').addEventListener('click',resetTally);
+draw();readout();
 })();
 </script>
 <script>
