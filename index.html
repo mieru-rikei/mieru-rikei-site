@@ -196,6 +196,7 @@ main>p{margin:8px 0}
 <a class="sub" href="#sim-fourier">【フーリエ変換】シミュレーター</a>
 <div class="menusub">流体力学</div>
 <a class="sub" href="#sim-bernoulli">【ベルヌーイの定理】シミュレーター</a>
+<a class="sub" href="#sim-reynolds">【流体力学】レイノルズ数シミュレーター</a>
 <div class="menusub">機械力学</div>
 <a class="sub" href="#sim-mech">【機械力学】ばね・マス・ダンパー振動</a>
 <div class="menusub">材料力学</div>
@@ -241,6 +242,7 @@ main>p{margin:8px 0}
 <a href="#sim-eigen"><span class="tag">線形代数</span><b>【固有値】シミュレーター</b><span class="desc">行列を動かして、向きが変わらない軸を探す</span></a>
 <a href="#sim-fourier"><span class="tag">フーリエ</span><b>【フーリエ変換】シミュレーター</b><span class="desc">角ばった波を、丸い波の足し算で作る</span></a>
 <a href="#sim-bernoulli"><span class="tag">流体力学</span><b>【ベルヌーイの定理】シミュレーター</b><span class="desc">細い所ほど速く、圧力は下がる</span></a>
+<a href="#sim-reynolds"><span class="tag">流体力学</span><span class="newbadge">新着</span><b>【流体力学】レイノルズ数シミュレーター</b><span class="desc">層流か乱流かは、速さ・太さ・粘り気の組み合わせで決まる</span></a>
 <a href="#sim-mech"><span class="tag">機械力学</span><b>【機械力学】ばね・マス・ダンパー振動</b><span class="desc">質量・ばね・減衰で揺れ方がどう変わるか</span></a>
 <a href="#sim-beam"><span class="tag">材料力学</span><span class="newbadge">新着</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
 <a href="#sim-probability"><span class="tag">確率・統計</span><b>【確率・統計】確率の基本シミュレーター</b><span class="desc">「少なくとも1回当たる」確率は、裏返して数える</span></a>
@@ -352,6 +354,49 @@ main>p{margin:8px 0}
 <a href="https://youtu.be/AuFy6J0L1pU">【ベルヌーイの定理】詳しい動画を見る</a> ／
 <a href="https://note.com/mieru_rikei/n/n13305a41690d">【ベルヌーイの定理】無料教材で解いてみる</a> ／
 <a href="https://note.com/mieru_rikei/n/nc95ea4b87a0d">【ベルヌーイの定理】完全版で演習する（980円）</a>
+</p>
+</div>
+
+
+<h2 id="sim-reynolds">【流体力学】レイノルズ数シミュレーター</h2>
+<div class="sim">
+<p>流れが整った「層流」になるか、渦を巻く「乱流」になるかは、速さだけでは決まりません。管の中の平均流速 <span class="math">V</span>、管の内径 <span class="math">D</span>、流体の粘り気（動粘度 <span class="math">ν</span>）の組み合わせで決まります。3つを動かして、流れの見た目がどう変わるか見てみてください。</p>
+<canvas id="cvre" width="560" height="360" aria-label="管の中の流れ。レイノルズ数が小さいと整った流線、大きいと渦と乱れが現れます"></canvas>
+<div class="legend"><span><b style="color:#35d3e8">―</b> 層流（整った流線）</span><span><b style="color:#e8a812">〜</b> 遷移（波打ち始める）</span><span><b style="color:#e55a8a">◎</b> 乱流（渦と乱れ）</span></div>
+<div class="btnrow" role="group" aria-label="流体を選ぶ">
+<button class="btn primary" type="button" data-refluid="water">水</button>
+<button class="btn" type="button" data-refluid="air">空気</button>
+<button class="btn" type="button" data-refluid="oil">潤滑油</button>
+<button class="btn" type="button" data-refluid="glycerin">グリセリン</button>
+</div>
+<div class="sliders">
+<label>平均流速 <span class="math">V</span> <span id="vrev"></span><input id="rev" type="range" min="0.01" max="3" step="0.01" value="0.04"></label>
+<label>管の内径 <span class="math">D</span> <span id="vred"></span><input id="red" type="range" min="0.01" max="0.5" step="0.01" value="0.05"></label>
+</div>
+<p style="text-align:center;color:var(--mut);font-size:14px;margin:4px 0">数字を直接入れても計算できます。動粘度は流体ボタンで切り替わります（20℃付近の目安）</p>
+<div class="nums">
+<label>平均流速 V（m/s）<input id="nrev" type="number" min="0" max="100" step="0.01" value="0.04"></label>
+<label>管の内径 D（m）<input id="nred" type="number" min="0.001" max="10" step="0.01" value="0.05"></label>
+<label>動粘度 ν（×10⁻⁶ m²/s）<input id="renu" type="number" min="0.01" max="100000" step="0.1" value="1.0"></label>
+</div>
+<div class="formula" style="text-align:center;font-size:17px">
+<span class="math">Re</span> = <span class="frac"><span><span class="math">V</span> <span class="math">D</span></span><span><span class="math">ν</span></span></span>
+<span style="color:var(--mut);font-size:14px">（管内流れの目安：<span class="math">Re</span> &lt; 2300 で層流、2300〜4000 で遷移、<span class="math">Re</span> &gt; 4000 で乱流）</span>
+<div id="rebreakdown" style="margin-top:6px;font-size:15px"></div>
+</div>
+<div class="vals" id="valsre"></div>
+<div class="btnrow">
+<button class="btn" type="button" data-represet="laminar">層流の例</button>
+<button class="btn" type="button" data-represet="transition">遷移の例</button>
+<button class="btn" type="button" data-represet="turbulent">乱流の例</button>
+<button class="btn" id="pausere" type="button" aria-pressed="false">一時停止</button>
+</div>
+<div class="readout" id="readoutre" role="status" aria-live="polite"></div>
+<p style="text-align:center">
+戻る先：<a href="#sim-bernoulli">【ベルヌーイの定理】シミュレーター</a><br>
+<a href="https://youtu.be/LfpdyIBFDHA">【レイノルズ数】詳しい動画を見る</a> ／
+<a href="https://note.com/mieru_rikei/n/nb2aa126ec1be">【レイノルズ数】無料教材で解いてみる</a> ／
+<a href="https://note.com/mieru_rikei/n/n17b5c830d0d4">【レイノルズ数】完全版で演習する（980円）</a>
 </p>
 </div>
 
@@ -610,7 +655,7 @@ const units=[
 {subject:"流体力学",name:"圧力と浮力",desc:"重い船が、なぜ浮く？"},
 {subject:"流体力学",name:"連続の式",desc:"細い所ほど、速くなる"},
 {subject:"流体力学",name:"ベルヌーイの定理",desc:"速い所ほど、圧力が下がる",video:"https://www.youtube.com/shorts/Eh52EQAeuxA",long:"https://youtu.be/AuFy6J0L1pU",note:"https://note.com/mieru_rikei/n/n13305a41690d",paid:"https://note.com/mieru_rikei/n/nc95ea4b87a0d"},
-{subject:"流体力学",name:"レイノルズ数",desc:"乱流は、速さだけでは決まらない",video:"https://www.youtube.com/shorts/U7iGMB1U75I",long:"https://youtu.be/LfpdyIBFDHA",note:"https://note.com/mieru_rikei/n/nb2aa126ec1be",paid:"https://note.com/mieru_rikei/n/n17b5c830d0d4"},
+{subject:"流体力学",name:"レイノルズ数",desc:"乱流は、速さだけでは決まらない",video:"https://www.youtube.com/shorts/U7iGMB1U75I",long:"https://youtu.be/LfpdyIBFDHA",note:"https://note.com/mieru_rikei/n/nb2aa126ec1be",paid:"https://note.com/mieru_rikei/n/n17b5c830d0d4",sim:"#sim-reynolds"},
 {subject:"流体力学",name:"ナビエ–ストークス方程式",desc:"水の動きは、まだ解けていない",video:"https://www.youtube.com/shorts/na0aQ4-Nf7o"},
 {subject:"線形代数",name:"固有値・固有ベクトル",desc:"行列に曲げられない矢印がある？",video:"https://www.youtube.com/shorts/UJ3R9I8f_Bg",long:"https://www.youtube.com/watch?v=aDOqCnPyrgo",note:"https://note.com/mieru_rikei/n/nbaa72b948373",paid:"https://note.com/mieru_rikei/n/n4338e5699c90"},
 {subject:"線形代数",name:"行列式",desc:"行列式は、面積の倍率"},
@@ -2253,7 +2298,7 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-probability','sim-expectation','sim-pendulum','sim-lissajous','sim-sound']);
+  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-reynolds','sim-mech','sim-beam','sim-probability','sim-expectation','sim-pendulum','sim-lissajous','sim-sound']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
     if(known.has(h.id)||h.id==='sim-list'||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
@@ -3261,6 +3306,154 @@ document.getElementById('exptrial10').addEventListener('click',function(){trial(
 document.getElementById('exptrial100').addEventListener('click',function(){trial(100);});
 document.getElementById('expreset').addEventListener('click',resetTrials);
 setPresetButtons();syncNumbers();draw();readout();
+})();
+</script>
+
+
+<script>
+// 【流体力学】レイノルズ数：Re = VD/ν、管内流れの層流・遷移・乱流
+(function(){
+"use strict";
+var cv=document.getElementById('cvre');if(!cv)return;
+var ctx=cv.getContext('2d');
+var sv=document.getElementById('rev'),sd=document.getElementById('red');
+var nv=document.getElementById('nrev'),nd=document.getElementById('nred'),nnu=document.getElementById('renu');
+var fluids={water:{name:'水',nu:1.0},air:{name:'空気',nu:15},oil:{name:'潤滑油',nu:100},glycerin:{name:'グリセリン',nu:1000}};
+var fluid='water',paused=false,t=0;
+function vals(){
+ var V=Math.max(0,parseFloat(nv.value)||0);
+ var D=Math.max(0.0001,parseFloat(nd.value)||0.05);
+ var nu=Math.max(0.000001,(parseFloat(nnu.value)||1)*1e-6);
+ var Re=V*D/nu;
+ var regime=Re<2300?'層流':(Re<=4000?'遷移':'乱流');
+ return {V:V,D:D,nu:nu,Re:Re,regime:regime,
+  v2300:2300*nu/D,v4000:4000*nu/D};
+}
+window.__reynoldsCalc={calc:function(V,D,nuMicro){return V*D/(nuMicro*1e-6);}};
+var parts=[];
+for(var i=0;i<260;i++){
+ var lane=(i%13)/12*2-1; // -1..1、壁から壁まで層化
+ parts.push({x:Math.random()*520,lane:lane,seed:Math.random()*Math.PI*2});
+}
+function fmt(x){
+ if(!isFinite(x))return '—';
+ if(Math.abs(x)>=10000)return x.toLocaleString('ja-JP',{maximumFractionDigits:0});
+ if(Math.abs(x)>=100)return x.toFixed(0);
+ if(Math.abs(x)>=1)return x.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
+ return x.toPrecision(2);
+}
+function draw(){
+ var s=vals(),W=cv.width,H=cv.height;
+ var x0=24,x1=536,cy=150,half=74;
+ // 乱れの強さ: Re 2300未満は0、4000超で最大へ滑らかに
+ var turb=Math.min(1,Math.max(0,(Math.log10(Math.max(s.Re,1))-Math.log10(2300))/(Math.log10(20000)-Math.log10(2300))));
+ var col=s.regime==='層流'?'#35d3e8':(s.regime==='遷移'?'#e8a812':'#e55a8a');
+ ctx.clearRect(0,0,W,H);
+ // 管
+ ctx.fillStyle='rgba(0,140,190,.16)';
+ ctx.fillRect(x0,cy-half,x1-x0,half*2);
+ ctx.strokeStyle='#9fd8e8';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(x0,cy-half);ctx.lineTo(x1,cy-half);
+ ctx.moveTo(x0,cy+half);ctx.lineTo(x1,cy+half);ctx.stroke();
+ // 流線の目安（層流ほどまっすぐ、乱流ほど波打つ）
+ ctx.lineWidth=1.6;
+ for(var r=-4;r<=4;r++){
+  ctx.strokeStyle='rgba(159,216,232,'+(0.16+0.05*(4-Math.abs(r)))+')';
+  ctx.beginPath();
+  for(var x=x0;x<=x1;x+=8){
+   var yy=cy+r*16+Math.sin(x*0.045+t*3+r*1.7)*turb*13*Math.sin((x-x0)/(x1-x0)*Math.PI);
+   if(x===x0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);
+  }
+  ctx.stroke();
+ }
+ // 粒子（放物線速度分布＋乱流の渦・乱れ）
+ parts.forEach(function(p){
+  var profile=1-p.lane*p.lane; // 中心が速い
+  var speed=(0.25+1.75*profile)*(0.35+Math.min(s.V,3)*0.75);
+  if(!paused)p.x+=speed*2.2;
+  if(p.x>x1-6){p.x=x0+4;p.seed=Math.random()*Math.PI*2;}
+  var wob=Math.sin(p.x*0.055+t*4.2+p.seed)*turb*22;
+  var swirl=Math.sin(t*3+p.seed+p.x*0.02)*turb*9;
+  var y=cy+p.lane*(half-8)+wob*(1-Math.abs(p.lane)*0.55)+swirl;
+  y=Math.max(cy-half+6,Math.min(cy+half-6,y));
+  var trail=10+speed*9;
+  ctx.strokeStyle=col;ctx.globalAlpha=0.5+0.5*profile;ctx.lineWidth=2.4;
+  ctx.beginPath();ctx.moveTo(Math.max(x0+3,p.x-trail),y);ctx.lineTo(p.x,y);ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillStyle='#f2f7fa';
+  ctx.beginPath();ctx.arc(p.x,y,2.4,0,Math.PI*2);ctx.fill();
+ });
+ // 判定ラベル
+ ctx.textAlign='center';ctx.font='bold 26px system-ui';ctx.fillStyle=col;
+ ctx.fillText(s.regime+'　Re = '+fmt(s.Re),W/2,44);
+ ctx.font='15px system-ui';ctx.fillStyle='#bfe7ec';
+ ctx.fillText(fluids[fluid].name+'　V = '+fmt(s.V)+' m/s　D = '+fmt(s.D)+' m',W/2,68);
+ // Reゲージ（対数スケール 100〜1,000,000）
+ var gx0=54,gx1=506,gy=282;
+ var pos=function(re){return gx0+(Math.log10(Math.max(100,Math.min(1e6,re)))-2)/4*(gx1-gx0);};
+ ctx.fillStyle='rgba(53,211,232,.75)';ctx.fillRect(gx0,gy-9,pos(2300)-gx0,18);
+ ctx.fillStyle='rgba(232,168,18,.85)';ctx.fillRect(pos(2300),gy-9,pos(4000)-pos(2300),18);
+ ctx.fillStyle='rgba(229,90,138,.8)';ctx.fillRect(pos(4000),gy-9,gx1-pos(4000),18);
+ ctx.fillStyle='#f2f7fa';ctx.font='bold 13px system-ui';
+ ctx.fillText('層流',(gx0+pos(2300))/2,gy+34);
+ ctx.fillText('遷移',(pos(2300)+pos(4000))/2,gy+34);
+ ctx.fillText('乱流',(pos(4000)+gx1)/2,gy+34);
+ ctx.font='12px system-ui';ctx.fillStyle='#bfe7ec';
+ ctx.fillText('2300',pos(2300),gy-16);ctx.fillText('4000',pos(4000),gy-16);
+ var mx=pos(s.Re);
+ ctx.fillStyle='#fff';ctx.beginPath();
+ ctx.moveTo(mx,gy-24);ctx.lineTo(mx-7,gy-38);ctx.lineTo(mx+7,gy-38);ctx.closePath();ctx.fill();
+ ctx.fillRect(mx-1.5,gy-24,3,30);
+ // 表示更新
+ document.getElementById('vrev').textContent='= '+fmt(s.V)+' m/s';
+ document.getElementById('vred').textContent='= '+fmt(s.D)+' m';
+ document.getElementById('rebreakdown').innerHTML=
+  '<span class="math">Re</span> = <span class="frac"><span>'+fmt(s.V)+' × '+fmt(s.D)+'</span><span>'+fmt(s.nu*1e6)+' × 10<sup>−6</sup></span></span> = <b>'+fmt(s.Re)+'</b>';
+ document.getElementById('valsre').innerHTML=[
+  ['レイノルズ数 Re',fmt(s.Re)],
+  ['流れの状態',s.regime],
+  ['層流の上限の流速（Re=2300）',fmt(s.v2300)+' m/s'],
+  ['乱流に入る流速（Re=4000）',fmt(s.v4000)+' m/s']
+ ].map(function(a){return '<div><span>'+a[0]+'</span><b>'+a[1]+'</b></div>';}).join('');
+ var msg=s.regime==='層流'
+  ?'いまは<b>層流</b>です。流線が整って、層どうしが混ざりにくい流れです。流速や管径を上げると、どこかで波打ち始めます。'
+  :(s.regime==='遷移'
+   ?'いまは<b>遷移</b>の範囲です。少しの乱れで層流にも乱流にも寄る、境目の状態です。'
+   :'いまは<b>乱流</b>です。渦と乱れでよく混ざります。同じ速さでも、粘り気の大きい流体に変えると層流に戻ることがあります。');
+ document.getElementById('readoutre').innerHTML=msg;
+}
+function syncFromSliders(){nv.value=sv.value;nd.value=sd.value;draw();}
+function syncFromNumbers(){
+ sv.value=Math.min(3,Math.max(0.01,parseFloat(nv.value)||0.01));
+ sd.value=Math.min(0.5,Math.max(0.01,parseFloat(nd.value)||0.01));
+ draw();
+}
+sv.addEventListener('input',syncFromSliders);
+sd.addEventListener('input',syncFromSliders);
+[nv,nd,nnu].forEach(function(el){el.addEventListener('input',syncFromNumbers);});
+document.querySelectorAll('[data-refluid]').forEach(function(b){
+ b.addEventListener('click',function(){
+  fluid=b.getAttribute('data-refluid');
+  nnu.value=fluids[fluid].nu;
+  document.querySelectorAll('[data-refluid]').forEach(function(x){x.classList.toggle('primary',x===b);});
+  draw();
+ });
+});
+var presets={laminar:{v:0.04,d:0.05},transition:{v:0.06,d:0.05},turbulent:{v:0.5,d:0.05}};
+document.querySelectorAll('[data-represet]').forEach(function(b){
+ b.addEventListener('click',function(){
+  var pr=presets[b.getAttribute('data-represet')];
+  fluid='water';nnu.value=fluids.water.nu;
+  document.querySelectorAll('[data-refluid]').forEach(function(x){
+   x.classList.toggle('primary',x.getAttribute('data-refluid')==='water');});
+  nv.value=pr.v;nd.value=pr.d;syncFromNumbers();
+ });
+});
+var pb=document.getElementById('pausere');
+pb.addEventListener('click',function(){
+ paused=!paused;pb.textContent=paused?'再開':'一時停止';
+ pb.setAttribute('aria-pressed',paused?'true':'false');
+});
+(function tick(){if(!paused)t+=0.016;draw();requestAnimationFrame(tick);})();
 })();
 </script>
 
