@@ -202,6 +202,7 @@ main>p{margin:8px 0}
 <a class="sub" href="#sim-beam">【材料力学】梁ビルダー</a>
 <div class="menusub">確率・統計</div>
 <a class="sub" href="#sim-probability">【確率・統計】確率の基本</a>
+<a class="sub" href="#sim-expectation">【確率・統計】期待値</a>
 </div>
 <div class="menuhead">番外編</div>
 <div id="menu-extra">
@@ -242,7 +243,8 @@ main>p{margin:8px 0}
 <a href="#sim-bernoulli"><span class="tag">流体力学</span><b>【ベルヌーイの定理】シミュレーター</b><span class="desc">細い所ほど速く、圧力は下がる</span></a>
 <a href="#sim-mech"><span class="tag">機械力学</span><b>【機械力学】ばね・マス・ダンパー振動</b><span class="desc">質量・ばね・減衰で揺れ方がどう変わるか</span></a>
 <a href="#sim-beam"><span class="tag">材料力学</span><span class="newbadge">新着</span><b>【材料力学】梁ビルダー</b><span class="desc">荷重を組み合わせて、せん断力・曲げモーメント・たわみを見る</span></a>
-<a href="#sim-probability"><span class="tag">確率・統計</span><span class="newbadge">新着</span><b>【確率・統計】確率の基本シミュレーター</b><span class="desc">「少なくとも1回当たる」確率は、裏返して数える</span></a>
+<a href="#sim-probability"><span class="tag">確率・統計</span><b>【確率・統計】確率の基本シミュレーター</b><span class="desc">「少なくとも1回当たる」確率は、裏返して数える</span></a>
+<a href="#sim-expectation"><span class="tag">確率・統計</span><span class="newbadge">新着</span><b>【確率・統計】期待値シミュレーター</b><span class="desc">1回では決まらない損得を、平均の重心で見る</span></a>
 </div>
 <h3 class="indexhead">番外編</h3>
 <div class="simindex" id="simindex-extra">
@@ -452,6 +454,48 @@ main>p{margin:8px 0}
 </p>
 </div>
 
+<h2 id="sim-expectation">【確率・統計】期待値シミュレーター</h2>
+<div class="sim">
+<p>期待値は「何回も繰り返したとき、1回あたり平均いくらになるか」の目安です。大きな金額でも当たる確率が低ければ、平均は小さくなります。賞金・当たる確率・参加料を動かして、損得がどう変わるか見てみてください。</p>
+<canvas id="cvexp" width="560" height="340" aria-label="金額と確率の棒グラフ。金色の線が期待値、ピンクの線が参加料です"></canvas>
+<div class="legend"><span><b style="color:#00c2d1">■</b> 金額ごとの確率</span><span><b style="color:#e8a812">｜</b> 期待値</span><span><b style="color:#e55a8a">｜</b> 参加料</span><span><b style="color:#10222e">┆</b> 実際に試した平均</span></div>
+<div class="btnrow" role="group" aria-label="例を選ぶ">
+<button class="btn" type="button" data-exppreset="dice">サイコロ（出た目×100円）</button>
+<button class="btn primary" type="button" data-exppreset="lottery">くじ（500円・10%）</button>
+<button class="btn" type="button" data-exppreset="coin">コインゲーム（200円・50%）</button>
+</div>
+<div class="sliders">
+<label>賞金 <span id="vexpprize"></span><input id="expprize" type="range" min="0" max="1000" step="10" value="500"></label>
+<label>当たる確率 <span id="vexpprob"></span><input id="expprob" type="range" min="0" max="100" step="0.1" value="10"></label>
+<label>参加料 <span id="vexpfee"></span><input id="expfee" type="range" min="0" max="500" step="10" value="100"></label>
+</div>
+<p style="text-align:center;color:var(--mut);font-size:14px;margin:4px 0">数字を直接入れても計算できます。賞金か確率を変えると、当たる／外れるの2択ゲームになります</p>
+<div class="nums">
+<label>賞金（円）<input id="nexpprize" type="number" min="0" max="100000" step="10" value="500"></label>
+<label>当たる確率（%）<input id="nexpprob" type="number" min="0" max="100" step="0.1" value="10"></label>
+<label>参加料（円）<input id="nexpfee" type="number" min="0" max="100000" step="10" value="100"></label>
+</div>
+<div class="formula" style="text-align:center;font-size:16px">
+期待値 <span class="math">E</span> = Σ <span class="math">x<sub>i</sub> p<sub>i</sub></span>
+<span style="color:var(--mut);font-size:14px">（金額 × その確率、を全部足す）</span>
+<div id="expbreakdown" style="margin-top:6px"></div>
+</div>
+<div class="vals" id="valsexp"></div>
+<div class="btnrow">
+<button class="btn primary" id="exptrial" type="button">1回試す</button>
+<button class="btn" id="exptrial10" type="button">10回まとめて試す</button>
+<button class="btn" id="exptrial100" type="button">100回まとめて試す</button>
+<button class="btn" id="expreset" type="button">リセット</button>
+</div>
+<div class="readout" id="readoutexp" role="status" aria-live="polite"></div>
+<p style="text-align:center">
+戻る先：<a href="#sim-probability">【確率・統計】確率の基本シミュレーター</a><br>
+<a href="https://youtu.be/ABYg0cRY4uo">【期待値】詳しい動画を見る</a> ／
+<a href="https://note.com/mieru_rikei/n/na0c7df38260a">【確率・統計】無料教材で解いてみる</a> ／
+<a href="https://note.com/mieru_rikei/n/n3f036405da87">【確率・統計】完全版で演習する（980円）</a>
+</p>
+</div>
+
 <div class="grouphead" id="sim-extra-group">
 <h2>番外編</h2>
 <p>授業の単元とは別に、触って楽しい仕組みを集めました。好きな絵を描く発展版は、上の【フーリエ変換】の中にあります。</p>
@@ -573,6 +617,7 @@ const units=[
 {subject:"微積分",name:"微分・積分",desc:"公式暗記じゃない、傾きと面積",video:"https://www.youtube.com/shorts/DAT3QtryJXw",video2:"https://www.youtube.com/shorts/5qHWtdbRWaY"},
 {subject:"微積分",name:"フーリエ変換",desc:"音も画像も周波数で読める",video:"https://www.youtube.com/shorts/GSxF6sKmyAs",long:"https://www.youtube.com/watch?v=QPs8X6pmYic",note:"https://note.com/mieru_rikei/n/n5148b63e28a3",paid:"https://note.com/mieru_rikei/n/n9c4658b4db3b"},
 {subject:"確率・統計",name:"確率の基本",desc:"「少なくとも1回」は、裏返して数える",long:"https://youtu.be/4bIEIPowtGg",note:"https://note.com/mieru_rikei/n/na0c7df38260a",paid:"https://note.com/mieru_rikei/n/n3f036405da87",sim:"#sim-probability"},
+{subject:"確率・統計",name:"期待値",desc:"損か得かは、平均の重心で決まる",long:"https://youtu.be/ABYg0cRY4uo",note:"https://note.com/mieru_rikei/n/na0c7df38260a",paid:"https://note.com/mieru_rikei/n/n3f036405da87",sim:"#sim-expectation"},
 {subject:"材料力学",name:"応力とひずみ",desc:"引っ張ると、どれだけ伸びる？"},
 {subject:"材料力学",name:"梁の曲げ",desc:"橋や棚板は、なぜたわむ？",sim:"#sim-beam"},
 {subject:"材料力学",name:"ねじり",desc:"軸をひねると、どこが一番苦しい？"},
@@ -2208,7 +2253,7 @@ reset();requestAnimationFrame(tick);
 })();
 // 新しく追加されたシミュレーター（見出しidが sim- で始まるもの）を、一覧とメニューの分類へ自動で入れる
 (function(){
-  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-probability','sim-pendulum','sim-lissajous','sim-sound']);
+  const known=new Set(['sim-list','sim-eigen','sim-fourier','sim-draw','sim-bernoulli','sim-mech','sim-beam','sim-probability','sim-expectation','sim-pendulum','sim-lissajous','sim-sound']);
   document.querySelectorAll('h2[id^="sim-"],h3[id^="sim-"]').forEach(h=>{
     if(known.has(h.id)||h.id==='sim-list'||h.id.endsWith('-group'))return;
     const extra=h.textContent.includes('番外編');
@@ -3039,6 +3084,186 @@ document.getElementById('probreset').addEventListener('click',resetTally);
 draw();readout();
 })();
 </script>
+<script>
+// 【確率・統計】期待値：金額×確率の重み付き平均（平均の重心）
+(function(){
+"use strict";
+function expectedValue(dist){
+  return dist.reduce(function(sum,d){return sum+d.value*d.prob;},0);
+}
+function lottery(prize,prob,fee){
+  var e=expectedValue([{value:prize,prob:prob},{value:0,prob:1-prob}]);
+  return {expected:e,net:e-fee,breakEven:prize>0?fee/prize:null};
+}
+window.__expCalc={expectedValue:expectedValue,lottery:lottery};
+var cv=document.getElementById('cvexp');if(!cv)return;
+var ctx=cv.getContext('2d');
+var sprize=document.getElementById('expprize'),sprob=document.getElementById('expprob'),sfee=document.getElementById('expfee');
+var nprize=document.getElementById('nexpprize'),nprob=document.getElementById('nexpprob'),nfee=document.getElementById('nexpfee');
+var mode='lottery',trials=0,total=0,last=null;
+var presets={
+  dice:{prize:600,prob:16.7,fee:300,label:'サイコロ（出た目×100円）'},
+  lottery:{prize:500,prob:10,fee:100,label:'くじ'},
+  coin:{prize:200,prob:50,fee:100,label:'コインゲーム'}
+};
+function clamp(x,lo,hi){return Math.min(hi,Math.max(lo,x));}
+function params(){
+  return {
+    prize:clamp(parseFloat(sprize.value)||0,0,100000),
+    prob:clamp((parseFloat(sprob.value)||0)/100,0,1),
+    fee:clamp(parseFloat(sfee.value)||0,0,100000)
+  };
+}
+function distribution(){
+  var q=params();
+  if(mode==='dice'){
+    var dist=[];
+    for(var face=1;face<=6;face++)dist.push({value:face*100,prob:1/6,label:face+'の目'});
+    return dist;
+  }
+  if(q.prize===0)return [{value:0,prob:1,label:'どちらでも0円'}];
+  return [
+    {value:0,prob:1-q.prob,label:'外れ'},
+    {value:q.prize,prob:q.prob,label:'当たり'}
+  ];
+}
+function fmtYen(x){
+  var rounded=Math.round(x*10)/10;
+  return (Object.is(rounded,-0)?0:rounded).toLocaleString('ja-JP',{maximumFractionDigits:1})+'円';
+}
+function fmtSignedYen(x){return (x>0?'+':'')+fmtYen(x);}
+function pct(x){return (x*100).toFixed(1)+'%';}
+function summary(){
+  var q=params(),dist=distribution(),e=expectedValue(dist);
+  return {q:q,dist:dist,expected:e,net:e-q.fee,
+    breakEven:mode==='dice'?null:lottery(q.prize,q.prob,q.fee).breakEven};
+}
+function breakdownText(s){
+  if(mode==='dice'){
+    return '(100+200+300+400+500+600) ÷ 6 = <b>'+fmtYen(s.expected)+'</b>'+
+      '<span style="color:var(--mut);font-size:14px">（目の平均は3.5）</span>';
+  }
+  return fmtYen(s.q.prize)+' × '+pct(s.q.prob)+' + 0円 × '+pct(1-s.q.prob)+
+    ' = <b>'+fmtYen(s.expected)+'</b>';
+}
+function draw(){
+  var s=summary(),q=s.q,dist=s.dist;
+  document.getElementById('vexpprize').textContent='= '+fmtYen(q.prize);
+  document.getElementById('vexpprob').textContent='= '+pct(q.prob);
+  document.getElementById('vexpfee').textContent='= '+fmtYen(q.fee);
+  document.getElementById('expbreakdown').innerHTML=breakdownText(s);
+  document.getElementById('valsexp').innerHTML=
+    '<div><span>期待値（1回あたり平均）</span><b>'+fmtYen(s.expected)+'</b></div>'+
+    '<div><span>参加料を引いた損得</span><b>'+fmtSignedYen(s.net)+'</b></div>'+
+    '<div><span>損益分岐の当たる確率</span><b>'+(s.breakEven===null?'—':pct(s.breakEven))+'</b></div>';
+  var W=cv.width,H=cv.height,x0=52,x1=W-36,base=272,top=116;
+  var maxValue=Math.max.apply(null,dist.map(function(d){return d.value;}).concat([s.expected,q.fee,100]));
+  var maxProb=Math.max.apply(null,dist.map(function(d){return d.prob;}).concat([0.01]));
+  function X(v){return x0+(x1-x0)*(v/maxValue);}
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#e8f4f8';ctx.font='bold 21px system-ui,sans-serif';ctx.textAlign='left';
+  ctx.fillText((presets[mode]?presets[mode].label:'当たる／外れるゲーム')+'の期待値は '+fmtYen(s.expected),x0,38);
+  ctx.font='15px system-ui,sans-serif';ctx.fillStyle='#8aa0ae';
+  ctx.fillText(s.net>0?'平均では参加料より多く返ってきます':(s.net<0?'平均では参加料の方が高くなります':'平均では参加料とちょうど同じです'),x0,62);
+  ctx.strokeStyle='rgba(140,200,220,.45)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x0,base);ctx.lineTo(x1,base);ctx.stroke();
+  var barW=dist.length>2?54:72;
+  dist.forEach(function(d){
+    var cx=X(d.value),h=(base-top)*(d.prob/maxProb);
+    ctx.fillStyle='#00c2d1';
+    ctx.fillRect(clamp(cx-barW/2,8,W-8-barW),base-h,barW,h);
+    ctx.fillStyle='#e8f4f8';ctx.font='bold 16px system-ui,sans-serif';ctx.textAlign='center';
+    ctx.fillText(pct(d.prob),clamp(cx,34,W-34),base-h-10);
+    ctx.font='15px system-ui,sans-serif';ctx.fillStyle='#bfe7ec';
+    ctx.fillText(fmtYen(d.value),clamp(cx,38,W-38),base+24);
+    ctx.fillStyle='#8aa0ae';ctx.font='13px system-ui,sans-serif';
+    ctx.fillText(d.label,clamp(cx,38,W-38),base+44);
+  });
+  function marker(value,color,label,labelY,backing){
+    var x=X(value);
+    ctx.strokeStyle=color;ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(x,top-14);ctx.lineTo(x,base);ctx.stroke();
+    ctx.font='bold 15px system-ui,sans-serif';
+    ctx.textAlign=x>W-130?'right':(x<110?'left':'center');
+    var lx=clamp(x,10,W-10);
+    if(backing){
+      var tw=ctx.measureText(label).width;
+      var bx=ctx.textAlign==='right'?lx-tw-6:(ctx.textAlign==='left'?lx-6:lx-tw/2-6);
+      ctx.fillStyle='rgba(13,27,36,.82)';
+      ctx.fillRect(bx,labelY-17,tw+12,23);
+    }
+    ctx.fillStyle=color;
+    ctx.fillText(label,lx,labelY);
+  }
+  marker(q.fee,'#e55a8a','参加料 '+fmtYen(q.fee),base-10,true);
+  marker(s.expected,'#e8a812','期待値 '+fmtYen(s.expected),88);
+  if(trials>0){
+    var mean=total/trials,x=X(mean);
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.moveTo(x,top-8);ctx.lineTo(x,base);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#ffffff';ctx.font='bold 15px system-ui,sans-serif';
+    ctx.textAlign=x>W-130?'right':(x<110?'left':'center');
+    ctx.fillText('実測平均 '+fmtYen(mean),clamp(x,10,W-10),base+62);
+  }
+}
+function readout(){
+  var s=summary(),el=document.getElementById('readoutexp');
+  if(trials===0){
+    el.textContent='「1回試す」や「100回まとめて試す」を押すと、実際に得た金額の平均が出ます。回数が増えるほど、平均は期待値 '+fmtYen(s.expected)+' に近づいていきます。';
+    return;
+  }
+  var mean=total/trials;
+  el.textContent='今回：'+fmtYen(last)+'／ ここまで '+trials+'回で合計 '+fmtYen(total)+
+    '、1回あたり平均 '+fmtYen(mean)+'（期待値 '+fmtYen(s.expected)+'、参加料を引くと平均 '+fmtSignedYen(mean-s.q.fee)+'）';
+}
+function resetTrials(){trials=0;total=0;last=null;draw();readout();}
+function setPresetButtons(){
+  document.querySelectorAll('[data-exppreset]').forEach(function(b){
+    b.classList.toggle('primary',b.getAttribute('data-exppreset')===mode);
+  });
+}
+function syncNumbers(){
+  var q=params();
+  nprize.value=q.prize;nprob.value=(q.prob*100).toFixed(1);nfee.value=q.fee;
+}
+function changed(nextMode){
+  if(nextMode)mode=nextMode;
+  setPresetButtons();syncNumbers();resetTrials();
+}
+[sprize,sprob].forEach(function(el){
+  el.addEventListener('input',function(){changed(mode==='dice'?'custom':mode);});
+});
+sfee.addEventListener('input',function(){changed(mode);});
+nprize.addEventListener('input',function(){sprize.max=Math.max(1000,parseFloat(nprize.value)||0);sprize.value=nprize.value;changed(mode==='dice'?'custom':mode);});
+nprob.addEventListener('input',function(){sprob.value=nprob.value;changed(mode==='dice'?'custom':mode);});
+nfee.addEventListener('input',function(){sfee.max=Math.max(500,parseFloat(nfee.value)||0);sfee.value=nfee.value;changed(mode);});
+document.querySelectorAll('[data-exppreset]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var key=b.getAttribute('data-exppreset'),preset=presets[key];
+    sprize.value=preset.prize;sprob.value=preset.prob;sfee.value=preset.fee;
+    changed(key);
+  });
+});
+function trial(times){
+  var dist=distribution();
+  for(var i=0;i<times;i++){
+    var r=Math.random(),acc=0,picked=dist[dist.length-1].value;
+    for(var j=0;j<dist.length;j++){
+      acc+=dist[j].prob;
+      if(r<acc){picked=dist[j].value;break;}
+    }
+    trials++;total+=picked;last=picked;
+  }
+  draw();readout();
+}
+document.getElementById('exptrial').addEventListener('click',function(){trial(1);});
+document.getElementById('exptrial10').addEventListener('click',function(){trial(10);});
+document.getElementById('exptrial100').addEventListener('click',function(){trial(100);});
+document.getElementById('expreset').addEventListener('click',resetTrials);
+setPresetButtons();syncNumbers();draw();readout();
+})();
+</script>
+
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
